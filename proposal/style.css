@@ -244,7 +244,8 @@ html[lang="ar"] .alert-col h3 { font-family: var(--body); letter-spacing: 0; }
 .app-top .dots { display: flex; gap: 6px; } .app-top .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
 .app-top .url { padding: 5px 12px; border-radius: 7px; background: var(--ink); }
 .app-top .clock { margin-inline-start: auto; }
-.app-body { display: grid; grid-template-columns: 240px 1fr; min-height: 620px; }
+.app-body { display: grid; grid-template-columns: 240px 1fr; height: 640px; }
+.app-main { overflow: hidden; }
 .app-nav { border-inline-end: 1px solid var(--line); padding: 14px 10px; }
 .app-nav button { display: flex; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 9px; font-size: 14px; color: var(--muted); text-align: start; }
 .app-nav button i { font: 600 12px var(--data); font-style: normal; color: var(--muted-2); width: 14px; }
@@ -274,7 +275,7 @@ table.mini td { padding: 8px 4px; border-bottom: 1px solid rgba(33, 58, 110, .5)
 .mod p { color: var(--muted); margin-top: 8px; }
 .mod ul { margin: 16px 0 0; padding-inline-start: 20px; color: var(--muted); }
 .mod li { margin: 6px 0; }
-@media (max-width: 1100px) { .app-body { grid-template-columns: 1fr; } .app-nav { display: flex; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); } .app-nav button { white-space: nowrap; width: auto; } .app-nav .later { display: none; } .tiles { grid-template-columns: repeat(2, 1fr); } .panes { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .app-body { grid-template-columns: 1fr; height: auto; } .app-nav { display: flex; overflow-x: auto; border-inline-end: 0; border-bottom: 1px solid var(--line); } .app-nav button { white-space: nowrap; width: auto; } .app-nav .later { display: none; } .tiles { grid-template-columns: repeat(2, 1fr); } .panes { grid-template-columns: 1fr; } }
 
 /* ---------- Apps ---------- */
 .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: start; }
@@ -389,7 +390,12 @@ footer img { height: 30px; width: auto; }
 
 /* ---------- Present mode ---------- */
 body.present .top { transform: translateY(-100%); }
-body.present .sec, body.present .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+html.presenting { scroll-padding-top: 0; }
+body.present main > section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding-top: 56px; padding-bottom: 56px; }
+body.present .hero { padding-top: 40px; padding-bottom: 40px; }
+body.present .head { margin-bottom: 36px; }
+body.present .ex { height: 66vh; }
+body.present .scroll-cue { display: none; }
 .hud { position: fixed; z-index: 60; bottom: 18px; inset-inline-end: 18px; display: none; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(5, 14, 34, .9); border: 1px solid var(--line); font: 500 13px var(--data); }
 body.present .hud { display: flex; }
 .hud button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); }

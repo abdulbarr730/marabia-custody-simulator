@@ -445,12 +445,26 @@
   /* ================= Present mode ================= */
   const SECS = () => $$('main > section');
   let pi = 0;
-  function present(on) {
-    document.body.classList.toggle('present', on);
-    if (on) { pi = Math.max(0, SECS().findIndex(s => s.getBoundingClientRect().bottom > 80)); go(0); document.documentElement.requestFullscreen?.().catch(() => { }); }
-    else if (document.fullscreenElement) document.exitFullscreen?.();
+  // In present mode every section is exactly one screen: content that is too tall is scaled down to fit
+  function fitSections() {
+    const H = window.innerHeight, on = document.body.classList.contains('present');
+    SECS().forEach(s => {
+      s.style.zoom = ''; s.style.minHeight = '';
+      if (!on) return;
+      const need = s.scrollHeight;
+      if (need > H + 1) { const z = H / need; s.style.zoom = z; s.style.minHeight = (H / z) + 'px'; }
+    });
   }
-  function go(d) { const s = SECS(); pi = Math.min(s.length - 1, Math.max(0, pi + d)); s[pi].scrollIntoView({ behavior: 'smooth' }); $('#hud-pos').textContent = `${pi + 1} / ${s.length}`; }
+  function present(on, startAt) {
+    document.body.classList.toggle('present', on); document.documentElement.classList.toggle('presenting', on);
+    if (on) {
+      pi = startAt !== undefined ? startAt : Math.max(0, SECS().findIndex(s => s.getBoundingClientRect().bottom > 80));
+      const enter = () => { fitSections(); go(0, true); };
+      const fs = document.documentElement.requestFullscreen?.(); if (fs && fs.then) fs.then(() => setTimeout(enter, 120), enter); else enter();
+    } else { fitSections(); if (document.fullscreenElement) document.exitFullscreen?.(); }
+  }
+  window.addEventListener('resize', () => { if (document.body.classList.contains('present')) { fitSections(); go(0, true); } });
+  function go(d, instant) { const s = SECS(); pi = Math.min(s.length - 1, Math.max(0, pi + d)); s[pi].scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'start' }); $('#hud-pos').textContent = `${pi + 1} / ${s.length}`; }
   // Play: the whole site runs itself like a film, section by section, and loops
   let auto = false, autoTimer = null;
   const DWELL = { hero: 8000, idea: 11000, explore: 64000, prevent: 12000, data: 17000, platform: 20000, apps: 14000, next: 9000 };
@@ -460,7 +474,7 @@
     autoTimer = setTimeout(() => { if (pi >= SECS().length - 1) pi = -1; go(1); schedule(); }, DWELL[id] || 10000);
   }
   function setAuto(on) { auto = on; $('#hud-auto').textContent = on ? '❚❚' : '▶'; schedule(); }
-  $('#play-btn').addEventListener('click', () => { present(true); pi = 0; go(0); setAuto(true); });
+  $('#play-btn').addEventListener('click', () => { present(true, 0); setAuto(true); });
   $('#hud-auto').addEventListener('click', () => setAuto(!auto));
   $('#present-btn').addEventListener('click', () => { present(true); setAuto(false); });
   $('#hud-exit').addEventListener('click', () => { setAuto(false); present(false); });
@@ -473,7 +487,7 @@
     if ([back, 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); go(-1); }
     if (e.key === 'Escape') present(false);
   });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) { setAuto(false); document.body.classList.remove('present'); } });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) { setAuto(false); present(false); } });
 
   /* ================= Start ================= */
   let started = false;
