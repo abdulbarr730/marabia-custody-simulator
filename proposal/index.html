@@ -44,6 +44,7 @@
     </nav>
     <div class="tools">
       <button class="chip-btn lang-btn" type="button" data-lang-toggle>عربي</button>
+      <button class="chip-btn present-btn play-btn" type="button" id="play-btn" data-ar="▶ تشغيل">▶ Play</button>
       <button class="chip-btn present-btn" type="button" id="present-btn" data-ar="عرض تقديمي">Present</button>
       <a class="btn btn-signal" href="#next" data-ar="احجز زيارة الموقع">Book a site visit</a>
     </div>
@@ -113,7 +114,9 @@
         </div>
       </div>
       <div class="ex-alert" id="ex-alert"></div>
+      <div class="ex-hud" id="ex-hud"></div>
       <div class="ex-actions">
+        <button class="chip-btn tour-btn" id="tour-btn" type="button"></button>
         <button class="chip-btn play" data-scn="trip" data-ar="رحلة كاملة">A full trip</button>
         <button class="chip-btn play" data-scn="hatch" data-ar="فتح الفتحة في الطريق">Hatch opened on the road</button>
         <button class="chip-btn play" data-scn="offsite" data-ar="تفريغ خارج الموقع">Unloading off-site</button>
@@ -214,7 +217,7 @@
           <div class="ttl" data-ar="طلبك في الطريق">Your water is on the way</div>
           <div class="body">
             <div class="mapmini"><svg viewBox="0 0 300 150"><path d="M20 120 C 90 110, 120 40, 200 50 S 270 30, 285 25" stroke="#9FB2CF" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M20 120 C 90 110, 120 40, 165 47" stroke="#EE6A22" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="165" cy="47" r="9" fill="#13306B" stroke="#fff" stroke-width="3"/><circle cx="285" cy="25" r="7" fill="#37D38D" stroke="#fff" stroke-width="3"/></svg></div>
-            <div class="scard"><small data-ar="الوصول المتوقع">Arriving in</small><b class="num">19 min</b><div class="prog" style="margin-top:8px"><i style="width:62%"></i></div></div>
+            <div class="scard"><small data-ar="الوصول المتوقع">Arriving in</small><b class="num" id="ph-eta">19 min</b><div class="prog" style="margin-top:8px"><i id="ph-prog" style="width:62%"></i></div></div>
             <div class="scard"><small data-ar="الصهريج والسائق">Tanker and driver</small><b>TNK-07 · M. Al-Harbi</b></div>
             <div class="scard"><small data-ar="جودة المياه">Water quality</small><b style="color:#1E9E63" data-ar="آمنة · مختومة">Safe · sealed</b></div>
             <div class="sbtn" data-ar="خزاني جاهز">My tank is ready</div>
@@ -229,7 +232,7 @@
           <div class="body">
             <div class="scard" style="border-color:#EE6A22"><small>T-2041 · <span data-ar="الموقع 2">Site 2</span></small><b class="num">15,000 L</b><small data-ar="الخطوة التالية: اتجه إلى المسار 2 في المحطة أ">Next: go to Bay 2, Station A</small></div>
             <div class="scard"><small data-ar="البوابة">Gate</small><b style="color:#1E9E63" data-ar="✓ تم التحقق من اللوحة والبطاقة">✓ Plate and tag matched</b></div>
-            <div class="scard"><small data-ar="التعبئة">Filling</small><b class="num">9,420 / 15,000 L</b><div class="prog" style="margin-top:8px"><i style="width:63%"></i></div></div>
+            <div class="scard"><small data-ar="التعبئة">Filling</small><b class="num" id="ph-fill">9,420 / 15,000 L</b><div class="prog" style="margin-top:8px"><i id="ph-fillbar" style="width:63%"></i></div></div>
             <div class="scard"><small>T-2046 · <span data-ar="الموقع 1">Site 1</span></small><b class="num">07:30</b></div>
             <div class="sbtn navy" data-ar="ستتم المزامنة عند عودة الإشارة">Will sync when signal returns</div>
           </div>
@@ -241,7 +244,7 @@
           <div class="bar"><span>05:58</span><span>● 5G</span></div>
           <div class="ttl" data-ar="العمليات">Operations</div>
           <div class="body">
-            <div class="push"><small data-ar="⚠ حرج · 05:58">⚠ Critical · 05:58</small><b data-ar="فتح الفتحة في الطريق · TNK-09">Hatch opened on the road · TNK-09</b></div>
+            <div class="push" id="ph-push"><small data-ar="⚠ حرج · 05:58">⚠ Critical · 05:58</small><b data-ar="فتح الفتحة في الطريق · TNK-09">Hatch opened on the road · TNK-09</b></div>
             <div class="scard"><small data-ar="الإجراء">Action</small><b data-ar="الحمولة معلّقة. أوقف الإنذار، أو أفرج، أو ارفض.">Load held. Silence, release or reject.</b></div>
             <div class="scard"><small data-ar="اليوم">Today</small><b class="num">642.7 m³ · 99.6%</b><small data-ar="نسبة تطابق العدادات">meter agreement</small></div>
             <div class="scard"><small data-ar="الأسطول">Fleet</small><b class="num">4 / 5</b><small data-ar="صهاريج نشطة">tankers active</small></div>
@@ -378,7 +381,7 @@
   </div>
 </footer>
 
-<div class="hud" id="hud"><button id="hud-prev" class="flip" aria-label="Previous">‹</button><span id="hud-pos">1 / 1</span><button id="hud-next" class="flip" aria-label="Next">›</button><button id="hud-exit" aria-label="Exit">✕</button></div>
+<div class="hud" id="hud"><button id="hud-auto" aria-label="Play or pause">❚❚</button><button id="hud-prev" class="flip" aria-label="Previous">‹</button><span id="hud-pos">1 / 1</span><button id="hud-next" class="flip" aria-label="Next">›</button><button id="hud-exit" aria-label="Exit">✕</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>

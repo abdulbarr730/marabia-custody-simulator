@@ -22,10 +22,12 @@
     add(hatch, cyl(.44, .44, .08, mat(C.steelDark, { metalness: .6 })), .42, 0, 0);
     add(g, box(.5, .5, .5, mat(C.steelDark, { metalness: .5 })), -4.35, 1.45, .55);  // outlet meter
     add(g, cyl(.16, .16, .6, mat(C.orange)), -4.35, 1.45, -.45).rotation.x = Math.PI / 2; // outlet valve
+    const wheels = [], wheelGeo = new THREE.CylinderGeometry(.55, .55, .45, 20); wheelGeo.rotateX(Math.PI / 2);
     for (const x of [-3.4, -2.2, 3.4]) for (const z of [-1.15, 1.15]) {
-      const w = add(g, cyl(.55, .55, .45, mat(0x1C1E24)), x, .55, z); w.rotation.x = Math.PI / 2;
+      const w = add(g, new THREE.Mesh(wheelGeo, mat(0x1C1E24)), x, .55, z); wheels.push(w);
+      add(w, box(.5, .12, .47, mat(0x8B93A3)), 0, 0, 0); // hub bar, makes the spin visible
     }
-    g.userData = { hatch, hatchBase };
+    g.userData = { hatch, hatchBase, wheels };
     return g;
   }
 
@@ -94,7 +96,12 @@
 
     const tanker = makeTanker(); tanker.position.set(-14.85, 0, 0); scene.add(tanker);
     tanker.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
-    return { st, site, plat, core, ring, links, tanker, stream, barrier, fence, fenceMat, src, makeTanker };
+    // Delivery hose, client-tank water level, and data packets travelling to the platform
+    const hose = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 1, 12), mat(C.water, { transparent: true, opacity: .85, roughness: .15 })); hose.visible = false; scene.add(hose);
+    const siteWater = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 1, 32), mat(C.water, { transparent: true, opacity: .55, roughness: .1 }));
+    siteWater.position.set(17, 3.05, -5); siteWater.scale.y = .4; siteWater.position.y = 3.0 + .2; scene.add(siteWater);
+    const packets = [0, 1, 2].map(() => { const p = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 10), new THREE.MeshBasicMaterial({ color: C.orange })); scene.add(p); return p; });
+    return { st, site, plat, core, ring, links, tanker, stream, barrier, fence, fenceMat, src, makeTanker, hose, siteWater, packets };
   }
 
   function setLink(line, a, b) { const p = line.geometry.attributes.position; p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, b.x, b.y, b.z); p.needsUpdate = true; line.computeLineDistances(); }
@@ -147,7 +154,7 @@
     const HOME = { pos: new THREE.Vector3(-6, 30, 42), tgt: new THREE.Vector3(1, 2, 0) };
     cam.position.copy(HOME.pos); ctl.target.copy(HOME.tgt); ctl.update();
     const ro = new ResizeObserver(() => fit(r, cam, canvas)); ro.observe(canvas); fit(r, cam, canvas);
-    let visible = true; whenVisible(canvas, v => visible = v);
+    let visible = true; whenVisible(canvas, v => { visible = v; if (hooks.visible) hooks.visible(v); });
 
     // Clone tanker for the cloned-plate scenario
     const clone = w.makeTanker(0xE9EDF3); clone.visible = false; scene.add(clone);
@@ -182,76 +189,102 @@
       const v = views[g] || HOME; fly(v.pos, v.tgt);
     }
 
-    // Scenario engine: a queue of timed steps
-    function run(steps) { tasks.length = 0; let at = performance.now(); for (const s of steps) { at += s.wait || 0; tasks.push({ at, fn: s.fn, dur: s.dur || 0 }); } }
-    let move = null; // {from,to,s,d,rotTo}
-    const moveTo = (obj, to, d) => ({ fn: () => { move = { obj, from: obj.position.clone(), to: new THREE.Vector3(...to), s: performance.now(), d }; } });
-    let flashing = null;
-    function reset() {
-      tasks.length = 0; move = null; flashing = null; hooks.alert(null);
-      w.tanker.position.set(-14.85, 0, 0); w.tanker.rotation.y = 0; w.tanker.userData.hatch.rotation.z = 0;
-      clone.visible = false; w.barrier.rotation.x = 0; w.stream.visible = false; w.fenceMat.color.set(C.water); w.fenceMat.opacity = .35;
-      setHighlight(null); fly(HOME.pos, HOME.tgt);
+    // Scenario engine: a queue of timed steps, plus smooth "goals" the loop eases towards
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    function run(steps) { tasks.length = 0; let at = performance.now(); for (const s of steps) { at += s.wait || 0; tasks.push({ at, fn: s.fn }); } }
+    let move = null, follow = null, flashing = null, barrierGoal = 0, hatchGoal = 0, rotGoal = 0, siteGoal = .35;
+    const moveTo = (obj, to, d, wait) => ({ wait, fn: () => { move = { obj, from: obj.position.clone(), to: V(...to), s: performance.now(), d }; } });
+    const mark = ids => pins.forEach((b, i) => b.classList.toggle('pulse', !!ids && ids.includes(parts[i].id)));
+    const step = (key, ids) => { hooks.alert(key); mark(ids); };
+    const finish = name => ({ wait: 0, fn: () => hooks.done && hooks.done(name) });
+    const glow = (obj, color) => obj.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.set(color || 0); o.material.emissiveIntensity = color ? .4 : 0; } });
+    function setHighlight(color) { glow(w.tanker, color); }
+    function reset(keepView) {
+      tasks.length = 0; move = null; follow = null; flashing = null; hooks.alert(null); mark(null);
+      w.tanker.position.set(-14.85, 0, 0); w.tanker.rotation.y = 0; rotGoal = 0; hatchGoal = 0; barrierGoal = 0; siteGoal = .35;
+      w.tanker.userData.hatch.rotation.z = 0; w.barrier.rotation.x = 0;
+      clone.visible = false; glow(clone, null); w.stream.visible = false; w.hose.visible = false;
+      w.fenceMat.color.set(C.water); w.fenceMat.opacity = .35; setHighlight(null);
+      if (!keepView) fly(HOME.pos, HOME.tgt);
     }
-    let hl = null;
-    function setHighlight(color) { hl = color; w.tanker.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.set(color || 0x000000); o.material.emissiveIntensity = color ? .35 : 0; } }); }
     const scenarios = {
       trip() {
-        reset();
+        reset(true);
         run([
-          { wait: 300, fn: () => { fly(new THREE.Vector3(-4, 12, 18), new THREE.Vector3(-14, 3, 0)); hooks.alert('gate'); } },
-          { wait: 1400, fn: () => { w.stream.visible = true; hooks.alert('fill'); } },
-          { wait: 2600, fn: () => { w.stream.visible = false; hooks.alert('sealed'); } },
-          { wait: 1200, fn: () => { w.barrier.rotation.x = -Math.PI / 2.2; fly(new THREE.Vector3(4, 16, 26), new THREE.Vector3(2, 2, 0), 2600); } },
-          Object.assign(moveTo(w.tanker, [12.2, 0, 0], 4200), { wait: 400 }),
-          { wait: 200, fn: () => hooks.alert('road') },
-          { wait: 4200, fn: () => { w.fenceMat.color.set(C.green); w.fenceMat.opacity = .6; fly(new THREE.Vector3(24, 10, 16), new THREE.Vector3(14, 2, 0)); hooks.alert('geofence'); } },
-          { wait: 2400, fn: () => hooks.alert('receipt') },
+          { wait: 200, fn: () => { fly(V(-3, 11, 17), V(-14, 3, 0), 1400); step('gate', ['anpr', 'rfid', 'tag', 'barrier']); } },
+          { wait: 1900, fn: () => { w.stream.visible = true; step('fill', ['meter', 'valve', 'seat', 'panel']); } },
+          { wait: 3000, fn: () => { w.stream.visible = false; step('sealed', ['hatch', 'radar']); } },
+          { wait: 1500, fn: () => { barrierGoal = -Math.PI / 2.2; tween = null; follow = V(-10, 9, 15); step('road', ['gps', 'radar', 'tds', 'gw4g', 'platform']); } },
+          moveTo(w.tanker, [12.2, 0, 0], 5600, 600),
+          { wait: 5800, fn: () => { follow = null; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; fly(V(27, 10, 14), V(15, 2.6, -1.5), 1400); step('geofence', ['geofence', 'lock', 'receipt']); } },
+          { wait: 1900, fn: () => { w.hose.visible = true; siteGoal = 1; step('deliver', ['dn80', 'lock', 'nbiot']); } },
+          { wait: 3400, fn: () => { w.hose.visible = false; fly(V(14, 24, 32), V(3, 6, -2), 1700); step('receipt', ['platform', 'receipt', 'nbiot']); } },
+          { wait: 3800, fn: () => {} }, finish('trip'),
         ]);
       },
       hatch() {
-        reset();
+        reset(true);
         run([
-          Object.assign(moveTo(w.tanker, [-1, 0, 0], 2600), { wait: 200 }),
-          { wait: 100, fn: () => fly(new THREE.Vector3(6, 9, 12), new THREE.Vector3(-1.5, 3, 0)) },
-          { wait: 2700, fn: () => { w.tanker.userData.hatch.rotation.z = 1.2; flashing = C.red; hooks.alert('hatch'); } },
+          { wait: 100, fn: () => { tween = null; follow = V(-9, 8, 13); step('road', ['gps', 'radar', 'hatch']); } },
+          moveTo(w.tanker, [-1, 0, 0], 3200, 100),
+          { wait: 3400, fn: () => { follow = null; fly(V(5, 8.5, 11), V(-1.5, 3, 0), 900); hatchGoal = 1.25; flashing = C.red; step('hatch', ['hatch', 'radar', 'gps']); } },
+          { wait: 4600, fn: () => {} }, finish('hatch'),
         ]);
       },
       offsite() {
-        reset();
+        reset(true);
         run([
-          Object.assign(moveTo(w.tanker, [0, 0, 0], 2400), { wait: 200 }),
-          { wait: 2400, fn: () => { move = { obj: w.tanker, from: w.tanker.position.clone(), to: new THREE.Vector3(5, 0, 11), s: performance.now(), d: 2200 }; w.tanker.rotation.y = -.6; fly(new THREE.Vector3(14, 11, 26), new THREE.Vector3(5, 2, 9)); } },
-          { wait: 2400, fn: () => { flashing = C.red; hooks.alert('offsite'); } },
+          { wait: 100, fn: () => { tween = null; follow = V(-9, 9, 14); step('road', ['gps', 'lock']); } },
+          moveTo(w.tanker, [0, 0, 0], 2800, 100),
+          { wait: 2900, fn: () => { rotGoal = -.6; move = { obj: w.tanker, from: w.tanker.position.clone(), to: V(5, 0, 11), s: performance.now(), d: 2600 }; follow = V(9, 10, 15); } },
+          { wait: 2800, fn: () => { follow = null; flashing = C.red; step('offsite', ['lock', 'gps', 'geofence']); } },
+          { wait: 4400, fn: () => {} }, finish('offsite'),
         ]);
       },
       clone() {
-        reset();
-        clone.visible = true; clone.position.set(-34, 0, 0);
-        w.tanker.position.set(10, 0, 0);
+        reset(true);
+        clone.visible = true; clone.position.set(-38, 0, 0); w.tanker.position.set(10, 0, 0);
         run([
-          { wait: 100, fn: () => fly(new THREE.Vector3(-14, 10, 22), new THREE.Vector3(-14, 2, 0)) },
-          Object.assign(moveTo(clone, [-21, 0, 0], 2600), { wait: 200 }),
-          { wait: 2700, fn: () => { hooks.alert('clone'); flashing = 'clone'; } },
+          { wait: 100, fn: () => { fly(V(-13, 10, 22), V(-16, 2, 0), 1300); step('approach', ['anpr', 'rfid']); } },
+          moveTo(clone, [-21, 0, 0], 3000, 200),
+          { wait: 3100, fn: () => { flashing = 'clone'; step('clone', ['anpr', 'rfid', 'gps', 'barrier']); } },
+          { wait: 4600, fn: () => {} }, finish('clone'),
         ]);
       },
-      reset,
+      reset: () => reset(false),
     };
+    canvas.addEventListener('pointerdown', () => hooks.user && hooks.user());
+    canvas.addEventListener('wheel', () => hooks.user && hooks.user(), { passive: true });
 
-    const tmp = new THREE.Vector3();
+    const tmp = new THREE.Vector3(), hoseA = new THREE.Vector3(), hoseB = V(15.4, 3.4, -3.9), up = V(0, 1, 0);
     (function loop(now) {
       requestAnimationFrame(loop); if (!visible) return;
       while (tasks.length && tasks[0].at <= now) tasks.shift().fn();
-      if (move) { const k = Math.min(1, (now - move.s) / move.d), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; move.obj.position.lerpVectors(move.from, move.to, e); if (k >= 1) move = null; }
-      if (tween) { const k = Math.min(1, (now - tween.s) / tween.d), e = 1 - Math.pow(1 - k, 3); cam.position.lerpVectors(tween.p0, tween.p1, e); ctl.target.lerpVectors(tween.t0, tween.t1, e); if (k >= 1) tween = null; }
+      if (move) {
+        const k = Math.min(1, (now - move.s) / move.d), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, prev = move.obj.position.clone();
+        move.obj.position.lerpVectors(move.from, move.to, e);
+        const d = prev.distanceTo(move.obj.position); (move.obj.userData.wheels || []).forEach(wh => wh.rotation.z -= d / .55);
+        if (k >= 1) move = null;
+      }
+      if (follow) { const tgt = w.tanker.position.clone().add(V(0, 2.5, 0)); cam.position.lerp(tgt.clone().add(follow), .06); ctl.target.lerp(tgt, .1); }
+      else if (tween) { const k = Math.min(1, (now - tween.s) / tween.d), e = 1 - Math.pow(1 - k, 3); cam.position.lerpVectors(tween.p0, tween.p1, e); ctl.target.lerpVectors(tween.t0, tween.t1, e); if (k >= 1) tween = null; }
+      w.barrier.rotation.x += (barrierGoal - w.barrier.rotation.x) * .06;
+      const hz = w.tanker.userData.hatch; hz.rotation.z += (hatchGoal - hz.rotation.z) * .08;
+      w.tanker.rotation.y += (rotGoal - w.tanker.rotation.y) * .05;
+      const sy = w.siteWater.scale.y + (siteGoal * 2.3 - w.siteWater.scale.y) * .02; w.siteWater.scale.y = sy; w.siteWater.position.y = 3.0 + sy / 2;
+      if (w.hose.visible) {
+        w.tanker.localToWorld(hoseA.set(-4.35, 1.45, -.6)); const mid = hoseA.clone().add(hoseB).multiplyScalar(.5), len = hoseA.distanceTo(hoseB);
+        w.hose.position.copy(mid); w.hose.scale.set(1, len, 1); w.hose.quaternion.setFromUnitVectors(up, hoseB.clone().sub(hoseA).normalize());
+      }
+      w.stream.scale.y = .85 + Math.sin(now / 50) * .08;
       if (flashing) {
         const on = Math.floor(now / 400) % 2 === 0;
-        if (flashing === 'clone') clone.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.set(on ? C.red : 0); o.material.emissiveIntensity = on ? .45 : 0; } });
-        else setHighlight(on ? flashing : null);
+        if (flashing === 'clone') glow(clone, on ? C.red : null); else setHighlight(on ? flashing : null);
       }
-      w.core.rotation.y = now / 1600; w.ring.rotation.z = now / 3000;
+      w.core.rotation.y = now / 1600; w.ring.rotation.z = now / 3000; w.ring.scale.setScalar(1 + Math.sin(now / 500) * .06);
       const sp = w.st.localToWorld(tmp.set(0, 6, -1)).clone(), tp = w.tanker.localToWorld(tmp.set(3.6, 3.3, 0)).clone(), xp = w.site.localToWorld(tmp.set(0, 5.8, -5)).clone();
       setLink(w.links[0], w.plat.position, sp); setLink(w.links[1], w.plat.position, tp); setLink(w.links[2], w.plat.position, xp);
+      [sp, tp, xp].forEach((src, i) => { const t = ((now / 1700) + i / 3) % 1; w.packets[i].position.lerpVectors(src, w.plat.position, t); w.packets[i].scale.setScalar(.6 + Math.sin(t * Math.PI) * .7); });
       ctl.update();
       const W = canvas.clientWidth, H = canvas.clientHeight;
       parts.forEach((p, i) => {
@@ -262,7 +295,7 @@
       r.render(scene, cam);
     })(performance.now());
 
-    return { focus, filter, scenarios };
+    return { focus, filter, scenarios, stop: () => reset(true) };
   }
 
   window.MScene = { hero, explorer };

@@ -84,7 +84,9 @@
     sealed: ['ok', { en: 'Loaded and sealed', ar: 'تمت التعبئة والختم' }, { en: '15,000 L loaded. Hatch closed and sealed.', ar: 'تمت تعبئة 15,000 لتر، وأُغلقت الفتحة وخُتمت.' }],
     road: ['ok', { en: 'On the road', ar: 'في الطريق' }, { en: 'Position, level, purity and hatch status stream every few seconds.', ar: 'الموقع والمستوى والنقاء وحالة الفتحة تُرسل كل بضع ثوانٍ.' }],
     geofence: ['ok', { en: 'Inside the client geofence', ar: 'داخل نطاق العميل' }, { en: 'The client confirms the tank is ready. Outlet unlocked.', ar: 'أكد العميل جاهزية الخزان، وفُتح المخرج.' }],
-    receipt: ['ok', { en: 'Receipt issued', ar: 'صدر الإيصال' }, { en: 'Station 15,000 L · tank 15,000 L · outlet 14,994 L. Within tolerance.', ar: 'المحطة 15,000 · الخزان 15,000 · المخرج 14,994 لترًا. ضمن الحد المسموح.' }],
+    deliver: ['ok', { en: 'Delivering', ar: 'جارٍ التسليم' }, { en: 'Outlet meter counting into the client’s tank; the tank sensor confirms the rise.', ar: 'عداد المخرج يحسب داخل خزان العميل، وحساس الخزان يؤكد ارتفاع المستوى.' }],
+    approach: ['ok', { en: 'A tanker approaches', ar: 'صهريج يقترب' }, { en: 'The camera reads the plate and the reader looks for its tag.', ar: 'الكاميرا تقرأ اللوحة والقارئ يبحث عن البطاقة.' }],
+    receipt: ['ok',{ en: 'Receipt issued', ar: 'صدر الإيصال' }, { en: 'Station 15,000 L · tank 15,000 L · outlet 14,994 L. Within tolerance.', ar: 'المحطة 15,000 · الخزان 15,000 · المخرج 14,994 لترًا. ضمن الحد المسموح.' }],
     hatch: ['hot', { en: 'Hatch opened on the road', ar: 'فُتحت الفتحة في الطريق' }, { en: 'Level dropping. Load held; office and client notified.', ar: 'المستوى ينخفض. عُلّقت الحمولة وأُبلغ المكتب والعميل.' }],
     offsite: ['hot', { en: 'Outlet stays locked', ar: 'المخرج يبقى مغلقًا' }, { en: 'The tanker is outside every approved site. Office alerted with the location.', ar: 'الصهريج خارج كل المواقع المعتمدة. أُبلغ المكتب بالموقع.' }],
     clone: ['hot', { en: 'Cloned plate', ar: 'لوحة مستنسخة' }, { en: 'The plate reads TNK-07, but the tag is missing and TNK-07’s GPS is 24 km away. Barrier and valve stay locked.', ar: 'اللوحة تُقرأ TNK-07، لكن البطاقة غير موجودة وموقع TNK-07 الحقيقي على بعد 24 كم. يبقى الحاجز والصمام مغلقين.' }],
@@ -119,21 +121,101 @@
       : `<span class="tag">${L({ en: '22 parts', ar: '22 جزءًا' })}</span><h3>${L({ en: 'The whole custody chain', ar: 'سلسلة الحوكمة كاملة' })}</h3><p>${L({ en: 'Station, tanker, client site and the platform above them. Pick a part to fly to it, or play a scenario below the model.', ar: 'المحطة والصهريج وموقع العميل والمنصة فوقها. اختر جزءًا للانتقال إليه، أو شغّل سيناريو أسفل النموذج.' })}</p>`;
     if (lastAlert) showAlert(lastAlert);
   }
-  function pick(id) { picked = id; renderExplorer(); if (ex) ex.focus(id); }
+  function pick(id) { userTook(); picked = id; renderExplorer(); if (ex) ex.focus(id); }
   function showAlert(key) {
     lastAlert = key; const box = $('#ex-alert');
+    if (key) hudStep(key);
     if (!key) { box.className = 'ex-alert'; return; }
     const [kind, t, m] = ALERTS[key];
     box.className = 'ex-alert show' + (kind === 'ok' ? ' ok' : ''); box.innerHTML = `<b>${L(t)}</b>${L(m)}`;
   }
+
+  /* ----- Live three-meter readout ----- */
+  const SCN = { trip: { en: 'A full trip', ar: 'رحلة كاملة' }, hatch: { en: 'Hatch opened on the road', ar: 'فتح الفتحة في الطريق' }, offsite: { en: 'Unloading off-site', ar: 'تفريغ خارج الموقع' }, clone: { en: 'Cloned plate', ar: 'لوحة مستنسخة' } };
+  const TOUR = ['trip', 'hatch', 'offsite', 'clone'];
+  const hud = { scn: null, station: 0, tank: 0, outlet: 0, bad: '', stat: null, statKind: '', steps: 0, step: 0 };
+  const STEPS = { trip: ['gate', 'fill', 'sealed', 'road', 'geofence', 'deliver', 'receipt'], hatch: ['road', 'hatch'], offsite: ['road', 'offsite'], clone: ['approach', 'clone'] };
+  const anims = {};
+  function animate(k, to, ms) {
+    const from = hud[k], s = performance.now(); anims[k] = s;
+    (function f(n) { if (anims[k] !== s) return; const t = Math.min(1, (n - s) / ms); hud[k] = Math.round(from + (to - from) * t); paintHud(); if (t < 1) requestAnimationFrame(f); })(s);
+  }
+  function hudStart(scn) {
+    Object.keys(anims).forEach(k => delete anims[k]);
+    const full = scn === 'hatch' || scn === 'offsite';
+    Object.assign(hud, { scn, station: full ? 15000 : 0, tank: full ? 15000 : 0, outlet: 0, bad: '', stat: { en: 'Watching', ar: 'قيد المراقبة' }, statKind: '', step: 0 });
+    renderHud();
+  }
+  function hudStep(key) {
+    const st = STEPS[hud.scn] || []; const i = st.indexOf(key); if (i >= 0) hud.step = i + 1;
+    const S = (en, ar, kind) => { hud.stat = { en, ar }; hud.statKind = kind || ''; };
+    switch (key) {
+      case 'gate': S('Identity matched', 'تطابقت الهوية', 'ok'); break;
+      case 'fill': S('Filling · valve open', 'تعبئة · الصمام مفتوح'); animate('station', 15000, 2800); animate('tank', 15000, 3000); break;
+      case 'sealed': hud.station = hud.tank = 15000; S('Loaded and sealed', 'تمت التعبئة والختم', 'ok'); break;
+      case 'road': S('In transit · outlet locked', 'في الطريق · المخرج مغلق'); break;
+      case 'geofence': S('Inside geofence · outlet unlocked', 'داخل النطاق · المخرج مفتوح', 'ok'); break;
+      case 'deliver': S('Delivering', 'جارٍ التسليم'); animate('outlet', 14994, 3000); break;
+      case 'receipt': hud.outlet = 14994; S('3 meters agree · receipt sent', 'تطابقت العدادات الثلاثة · أُرسل الإيصال', 'ok'); break;
+      case 'hatch': hud.bad = 'tank'; animate('tank', 14210, 4200); S('Level dropping · load held', 'المستوى ينخفض · الحمولة معلّقة', 'hot'); break;
+      case 'offsite': hud.bad = 'outlet'; S('Outside every site · outlet locked', 'خارج المواقع · المخرج مغلق', 'hot'); break;
+      case 'approach': S('Checking identity', 'جارٍ التحقق من الهوية'); break;
+      case 'clone': S('Plate cloned · blocked at gate', 'لوحة مستنسخة · منع عند البوابة', 'hot'); break;
+    }
+    paintHud();
+  }
+  function renderHud() {
+    const el = $('#ex-hud'); if (!el) return;
+    const rows = [['station', { en: 'Station meter', ar: 'عداد المحطة' }], ['tank', { en: 'Tank level', ar: 'مستوى الخزان' }], ['outlet', { en: 'Outlet meter', ar: 'عداد المخرج' }]];
+    const idx = hud.scn ? TOUR.indexOf(hud.scn) + 1 : 0;
+    el.innerHTML = `<div class="hd"><span class="live${tourOn ? '' : ' off'}"></span><b>${hud.scn ? L(SCN[hud.scn]) : L({ en: 'Live meters', ar: 'العدادات المباشرة' })}</b><span>${tourOn && idx ? idx + ' / ' + TOUR.length : ''}</span></div>`
+      + rows.map(([k, t]) => `<div class="m" data-k="${k}"><div><span>${L(t)}</span><b class="num"></b></div><i><em></em></i></div>`).join('')
+      + `<div class="stat"></div><div class="dots"></div>`;
+    paintHud();
+  }
+  function paintHud() {
+    const el = $('#ex-hud'); if (!el || !el.firstChild) return;
+    $$('.m', el).forEach(m => { const k = m.dataset.k, v = hud[k]; $('b', m).textContent = fmt(v) + ' L'; $('em', m).style.width = (v / 150) + '%'; m.classList.toggle('bad', hud.bad === k); });
+    const s = $('.stat', el); s.textContent = hud.stat ? L(hud.stat) : ''; s.className = 'stat' + (hud.statKind ? ' ' + hud.statKind : '');
+    const st = STEPS[hud.scn] || []; $('.dots', el).innerHTML = st.map((_, i) => `<span class="${i < hud.step ? 'on' : ''}"></span>`).join('');
+  }
+
+  /* ----- Auto tour: plays on its own, loops, and gives way to the viewer ----- */
+  let tourOn = true, tourIdx = 0, tourTimer = null, resumeTimer = null, stageSeen = false, playing = null;
+  function renderTourBtn() { const b = $('#tour-btn'); if (b) b.textContent = tourOn ? L({ en: '❚❚ Pause tour', ar: '❚❚ إيقاف الجولة' }) : L({ en: '▶ Auto tour', ar: '▶ جولة تلقائية' }); const l = $('#ex-hud .live'); if (l) l.classList.toggle('off', !tourOn); }
+  function playNext() {
+    clearTimeout(tourTimer); if (!ex || !tourOn || !stageSeen) return;
+    const scn = TOUR[tourIdx % TOUR.length]; tourIdx++;
+    playScenario(scn);
+  }
+  function playScenario(scn) { playing = scn; hudStart(scn); ex.scenarios[scn](); }
+  function onDone() { playing = null; if (tourOn) { clearTimeout(tourTimer); tourTimer = setTimeout(playNext, 900); } }
+  function userTook() {
+    if (!ex) return;
+    if (tourOn) { tourOn = false; clearTimeout(tourTimer); renderTourBtn(); }
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => { if (stageSeen) { tourOn = true; renderTourBtn(); if (!playing) playNext(); } }, 20000);
+  }
   function startExplorer() {
     if (ex || !window.THREE) return;
-    ex = MScene.explorer($('#ex-canvas'), $('#ex-pins'), PARTS, { pick, alert: showAlert });
+    ex = MScene.explorer($('#ex-canvas'), $('#ex-pins'), PARTS, { pick, alert: showAlert, done: onDone, user: userTook });
     $$('#ex-filter button').forEach(b => b.addEventListener('click', () => {
-      $$('#ex-filter button').forEach(x => x.classList.toggle('on', x === b)); exGroup = b.dataset.g; ex.filter(exGroup);
+      userTook(); $$('#ex-filter button').forEach(x => x.classList.toggle('on', x === b)); exGroup = b.dataset.g; ex.filter(exGroup);
     }));
-    $$('[data-scn]').forEach(b => b.addEventListener('click', () => ex.scenarios[b.dataset.scn]()));
-    $$('[data-watch]').forEach(b => b.addEventListener('click', () => { $('#explore').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => ex.scenarios[b.dataset.watch](), 700); }));
+    $$('[data-scn]').forEach(b => b.addEventListener('click', () => { userTook(); const s = b.dataset.scn; if (s === 'reset') { playing = null; hudStart(null); ex.scenarios.reset(); } else playScenario(s); }));
+    $$('[data-watch]').forEach(b => b.addEventListener('click', () => { $('#explore').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => { userTook(); playScenario(b.dataset.watch); }, 700); }));
+    $('#tour-btn').addEventListener('click', () => {
+      clearTimeout(resumeTimer);
+      if (tourOn) { tourOn = false; clearTimeout(tourTimer); } else { tourOn = true; if (!playing) playNext(); }
+      renderTourBtn();
+    });
+    renderTourBtn(); renderHud();
+    new IntersectionObserver(es => {
+      const seen = es[0].intersectionRatio >= .35;
+      if (seen === stageSeen) return; stageSeen = seen;
+      if (seen) { if (tourOn) tourTimer = setTimeout(playNext, 500); }
+      else { clearTimeout(tourTimer); if (playing) { tourIdx = Math.max(0, tourIdx - 1); playing = null; ex.stop(); } }
+    }, { threshold: [0, .35, .6] }).observe($('.ex-stage'));
   }
 
   /* ================= Data flow ================= */
@@ -201,7 +283,38 @@
       if (flowCut) buffered += dt * 6; else if (buffered > 0) buffered = Math.max(0, buffered - dt * 40);
       const b = $('#buffer'); if (b) b.textContent = fmt(Math.round(buffered));
     })(last);
-    $('#cut-btn').addEventListener('click', () => { flowCut = !flowCut; setFlowStatus(); });
+    // Runs the outage demo on its own: connected 9 s, offline 6 s, repeat, until the viewer clicks
+    let flowAuto = true; const seen = onScreen($('#flow'));
+    setInterval(() => { if (!flowAuto || !seen()) return; flowCut = !flowCut; setFlowStatus(); }, 7500);
+    $('#cut-btn').addEventListener('click', () => { flowAuto = false; flowCut = !flowCut; setFlowStatus(); });
+  }
+  function onScreen(el, ratio = .3) { let v = false; new IntersectionObserver(e => { v = e[0].intersectionRatio >= ratio; }, { threshold: [0, ratio, .7] }).observe(el); return () => v; }
+
+  /* ================= Self-running sections ================= */
+  function liveSections() {
+    // Dashboard cycles through its views until someone clicks a module
+    const dashSeen = onScreen($('.app'), .25), cycle = ['overview', 'recon', 'alerts', 'filling', 'telemetry'];
+    setInterval(() => { if (dashAuto && dashSeen()) { mod = cycle[(cycle.indexOf(mod) + 1) % cycle.length]; renderDash(); } }, 6500);
+    // Phones: arrival countdown, filling counter and a recurring alert
+    const phSeen = onScreen($('#phones') || $('.phones'), .2), t0 = performance.now();
+    (function ph() {
+      requestAnimationFrame(ph); if (!phSeen()) return;
+      const k = ((performance.now() - t0) / 22000) % 1;
+      const eta = $('#ph-eta'), prog = $('#ph-prog'), fill = $('#ph-fill'), bar = $('#ph-fillbar'), push = $('#ph-push');
+      if (eta) eta.textContent = k > .92 ? L({ en: 'Arrived', ar: 'وصل' }) : `${Math.max(1, Math.round(19 * (1 - k)))} ${L({ en: 'min', ar: 'د' })}`;
+      if (prog) prog.style.width = (30 + 70 * k) + '%';
+      const f = Math.min(1, k * 1.25); if (fill) fill.textContent = `${fmt(Math.round(15000 * f))} / 15,000 L`; if (bar) bar.style.width = (f * 100) + '%';
+      if (push) push.classList.toggle('away', k < .15);
+    })();
+    // The three-meter chain refills every few seconds while on screen
+    const chain = $('#chain'), chSeen = onScreen(chain, .4);
+    setInterval(() => {
+      if (!chSeen()) return; chain.classList.remove('in'); void chain.offsetWidth;
+      setTimeout(() => { chain.classList.add('in'); countUp(chain); }, 250);
+    }, 9000);
+  }
+  function countUp(root) {
+    $$('[data-count]', root).forEach(c => { const to = +c.dataset.count, s = performance.now(); (function step(n) { const k = Math.min(1, (n - s) / 1600); c.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); })(s); });
   }
 
   /* ================= Dashboard ================= */
@@ -215,7 +328,8 @@
     { id: 'alerts', n: 7, t: { en: 'Alerts and actions', ar: 'التنبيهات والإجراءات' } },
     { id: 'reports', n: 8, t: { en: 'Reports, ERP and audit', ar: 'التقارير والربط والتدقيق' }, d: { en: 'Daily and monthly reports, electronic delivery notes, exports, one ERP connection and a full audit trail.', ar: 'تقارير يومية وشهرية، وإشعارات تسليم إلكترونية، وتصدير، وربط مع نظام ERP، وسجل تدقيق كامل.' } },
   ];
-  let mod = 'overview', live = { flow: 182.4, today: 642.7, agree: 99.6 };
+  let dashAuto = true;
+  let mod = 'overview', live ={ flow: 182.4, today: 642.7, agree: 99.6 };
   const FLEET = [
     ['TNK-03', '108', 'r', { en: 'En route', ar: 'في الطريق' }, '15,000'], ['TNK-05', '121', 'f', { en: 'Filling', ar: 'تعبئة' }, '9,420'],
     ['TNK-07', '114', 'd', { en: 'Delivering', ar: 'تسليم' }, '15,000'], ['TNK-09', '131', 'h', { en: 'Held · hatch', ar: 'معلّق · فتحة' }, '14,210'], ['TNK-12', '117', 'i', { en: 'Idle', ar: 'متوقف' }, '0'],
@@ -224,7 +338,7 @@
     const nav = $('#app-nav'), main = $('#app-main'); if (!nav) return;
     nav.innerHTML = MODULES.map(m => `<button class="${m.id === mod ? 'on' : ''}" data-m="${m.id}"><i>${m.n}</i>${L(m.t)}</button>`).join('')
       + `<div class="later">${L({ en: 'Added at rollout: dispatch and scheduling, agentic operations, computer vision, more ERP and government links.', ar: 'تُضاف عند التوسع: الجدولة والإرسال، والعمليات الذكية، والرؤية الحاسوبية، وربط إضافي مع الأنظمة الحكومية.' })}</div>`;
-    $$('button', nav).forEach(b => b.addEventListener('click', () => { mod = b.dataset.m; renderDash(); }));
+    $$('button', nav).forEach(b => b.addEventListener('click', () => { dashAuto = false; mod = b.dataset.m; renderDash(); }));
     const m = MODULES.find(x => x.id === mod); $('#app-crumb').textContent = L(m.t);
     const upd = L({ en: 'updates every 10 s', ar: 'تحديث كل 10 ثوانٍ' });
     if (mod === 'overview') {
@@ -306,7 +420,7 @@
     if (CONFIG.contactPhone) $('#cta-mail').href = `tel:${CONFIG.contactPhone.replace(/\s/g, '')}`;
   }
 
-  function renderAll() { renderExplorer(); renderFlow(); renderDash(); renderCost(); renderContact(); updateChip(lastFill); }
+  function renderAll() { renderExplorer(); renderHud(); renderTourBtn();renderFlow(); renderDash(); renderCost(); renderContact(); updateChip(lastFill); }
 
   /* ================= Hero chip, counters, reveals, nav ================= */
   let lastFill = 0;
@@ -318,7 +432,7 @@
   function reveals() {
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
-      $$('[data-count]', e.target).forEach(c => { const to = +c.dataset.count, s = performance.now(); (function step(n) { const k = Math.min(1, (n - s) / 1600); c.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); })(s); });
+      countUp(e.target);
     }), { threshold: .15 });
     $$('.reveal').forEach(el => io.observe(el));
     const links = $$('#nav a'), map = Object.fromEntries(links.map(a => [a.getAttribute('href').slice(1), a]));
@@ -337,23 +451,35 @@
     else if (document.fullscreenElement) document.exitFullscreen?.();
   }
   function go(d) { const s = SECS(); pi = Math.min(s.length - 1, Math.max(0, pi + d)); s[pi].scrollIntoView({ behavior: 'smooth' }); $('#hud-pos').textContent = `${pi + 1} / ${s.length}`; }
-  $('#present-btn').addEventListener('click', () => present(true));
-  $('#hud-exit').addEventListener('click', () => present(false));
-  $('#hud-next').addEventListener('click', () => go(1)); $('#hud-prev').addEventListener('click', () => go(-1));
+  // Play: the whole site runs itself like a film, section by section, and loops
+  let auto = false, autoTimer = null;
+  const DWELL = { hero: 8000, idea: 11000, explore: 64000, prevent: 12000, data: 17000, platform: 20000, apps: 14000, next: 9000 };
+  function schedule() {
+    clearTimeout(autoTimer); if (!auto) return;
+    const id = SECS()[pi].id;
+    autoTimer = setTimeout(() => { if (pi >= SECS().length - 1) pi = -1; go(1); schedule(); }, DWELL[id] || 10000);
+  }
+  function setAuto(on) { auto = on; $('#hud-auto').textContent = on ? '❚❚' : '▶'; schedule(); }
+  $('#play-btn').addEventListener('click', () => { present(true); pi = 0; go(0); setAuto(true); });
+  $('#hud-auto').addEventListener('click', () => setAuto(!auto));
+  $('#present-btn').addEventListener('click', () => { present(true); setAuto(false); });
+  $('#hud-exit').addEventListener('click', () => { setAuto(false); present(false); });
+  $('#hud-next').addEventListener('click', () => { go(1); schedule(); }); $('#hud-prev').addEventListener('click', () => { go(-1); schedule(); });
   document.addEventListener('keydown', e => {
     if (!document.body.classList.contains('present')) { if (e.key === 'p' && !e.target.closest('input')) present(true); return; }
+    if (e.key === 'Escape') setAuto(false);
     const fwd = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight', back = lang === 'ar' ? 'ArrowRight' : 'ArrowLeft';
     if ([fwd, 'PageDown', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); go(1); }
     if ([back, 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); go(-1); }
     if (e.key === 'Escape') present(false);
   });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) document.body.classList.remove('present'); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) { setAuto(false); document.body.classList.remove('present'); } });
 
   /* ================= Start ================= */
   let started = false;
   function start() {
     if (started) return; started = true;
-    reveals(); flowLoop(); dashLoop();
+    reveals(); flowLoop(); dashLoop(); liveSections();
     if (window.MScene) { try { MScene.hero($('#hero-canvas'), updateChip); } catch (e) { console.warn('3D unavailable', e); } }
   }
   let initial = 'en';
