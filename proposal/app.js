@@ -302,7 +302,7 @@
 
   /* ================= Contact ================= */
   function renderContact() {
-    $('#contact-line').textContent = CONFIG.contactPhone || L({ en: '[Phone]', ar: '[الهاتف]' });
+    $('#contact-line').textContent = CONFIG.contactPhone || '';
     if (CONFIG.contactPhone) $('#cta-mail').href = `tel:${CONFIG.contactPhone.replace(/\s/g, '')}`;
   }
 
