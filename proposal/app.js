@@ -5,7 +5,7 @@
   const CONFIG = {
     // SHA-256 of the gate password. Default password: Mijdaf@2026
     passwordHash: '24e4cbe0f9ee845ac2e23d375d6cb44f9f5bf948e1b6668fed6bd7886dcebbaa',
-    contactName: '', contactPhone: '', contactEmail: '', // fill in to activate "Book a site visit"
+    contactPhone: '', // fill in to activate "Book a site visit", e.g. '+966 5X XXX XXXX'
   };
 
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -302,10 +302,8 @@
 
   /* ================= Contact ================= */
   function renderContact() {
-    const has = CONFIG.contactEmail || CONFIG.contactPhone;
-    $('#contact-line').textContent = has ? [CONFIG.contactName, CONFIG.contactPhone, CONFIG.contactEmail].filter(Boolean).join(' · ') : L({ en: '[Contact name] · [Phone] · [Email]', ar: '[اسم المسؤول] · [الهاتف] · [البريد الإلكتروني]' });
-    const a = $('#cta-mail');
-    if (CONFIG.contactEmail) a.href = `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent('Site visit: water tanker custody system')}`;
+    $('#contact-line').textContent = CONFIG.contactPhone || L({ en: '[Phone]', ar: '[الهاتف]' });
+    if (CONFIG.contactPhone) $('#cta-mail').href = `tel:${CONFIG.contactPhone.replace(/\s/g, '')}`;
   }
 
   function renderAll() { renderExplorer(); renderFlow(); renderDash(); renderCost(); renderContact(); updateChip(lastFill); }
