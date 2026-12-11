@@ -10,25 +10,101 @@
   const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const STATION_X = -14.85, SITE_X = 12.2;
 
+  /* ---- Tank side livery: Arabic and English "drinking water", the M Arabia logo and the fleet number ----
+     Drawn once on a canvas and wrapped round the tank. The canvas is rotated because the cylinder's
+     texture runs around the tank (u) and along it (v). */
+  const LIVERY = { w: 2048, h: 620, tex: {}, logo: null, ready: false };
+  function drawLivery(ctx, frontRight) {
+    const W = LIVERY.w, H = LIVERY.h;
+    ctx.clearRect(-W, -W, 3 * W, 3 * W);
+    // navy stripe and orange pin-line along the lower edge of the panel
+    ctx.fillStyle = '#13306B'; ctx.fillRect(0, H - 78, W, 34);
+    ctx.fillStyle = '#EE6A22'; ctx.fillRect(0, H - 96, W, 9);
+    const textX = frontRight ? W * .62 : W * .38, logoX = frontRight ? 70 : W - 70 - 560;
+    if (LIVERY.logo) ctx.drawImage(LIVERY.logo, logoX, 150, 560, 176);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#0B1D40';
+    ctx.font = '800 190px Cairo, "Segoe UI", Arial, sans-serif'; ctx.direction = 'rtl';
+    ctx.fillText('مياه صالحة للشرب', textX, 300);
+    ctx.direction = 'ltr'; ctx.fillStyle = '#13306B';
+    ctx.font = '700 84px Montserrat, "Segoe UI", Arial, sans-serif'; ctx.fillText('POTABLE WATER', textX, 420);
+    ctx.fillStyle = '#4D5E80'; ctx.font = '600 50px "IBM Plex Mono", Consolas, monospace';
+    ctx.textAlign = frontRight ? 'right' : 'left'; ctx.fillText('TNK-07', frontRight ? W - 60 : 60, 500);
+  }
+  function liveryTexture(side) { // side: +1 faces +z (cab on the right), -1 faces -z (cab on the left)
+    if (LIVERY.tex[side]) return LIVERY.tex[side].tex;
+    const c = document.createElement('canvas'); c.width = LIVERY.h; c.height = LIVERY.w;
+    const ctx = c.getContext('2d');
+    const paint = () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+      if (side > 0) ctx.setTransform(0, 1, -1, 0, LIVERY.h, 0); else ctx.setTransform(0, -1, 1, 0, 0, LIVERY.w);
+      drawLivery(ctx, side > 0); tex.needsUpdate = true;
+    };
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    LIVERY.tex[side] = { tex, paint }; paint();
+    if (!LIVERY.ready) {
+      LIVERY.ready = true;
+      const img = new Image(); img.onload = () => { LIVERY.logo = img; Object.values(LIVERY.tex).forEach(t => t.paint()); }; img.src = '/proposal/logo-navy.png';
+      if (document.fonts) Promise.all(['800 190px Cairo', '700 84px Montserrat', '600 50px "IBM Plex Mono"'].map(f => document.fonts.load(f))).then(() => Object.values(LIVERY.tex).forEach(t => t.paint())).catch(() => { });
+    }
+    return tex;
+  }
+  // Flat decal for the cab doors: the M Arabia logo on white
+  let doorTex = null;
+  function doorTexture() {
+    if (doorTex) return doorTex;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 200; const ctx = c.getContext('2d');
+    doorTex = new THREE.CanvasTexture(c); doorTex.encoding = THREE.sRGBEncoding;
+    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, 512, 200); ctx.drawImage(img, 16, 20, 480, 151); doorTex.needsUpdate = true; }; img.src = '/proposal/logo-navy.png';
+    return doorTex;
+  }
+
   function makeTanker(tint) {
     const g = new THREE.Group();
-    const body = mat(tint || C.white, { roughness: .35, metalness: .25 });
-    add(g, box(9.2, .5, 2.3, mat(0x2B2F38)), 0, .95, 0);
-    add(g, box(2.3, 2.3, 2.5, mat(C.white, { roughness: .4 })), 3.65, 2.1, 0);
-    add(g, box(.08, 1.1, 2.2, mat(C.glass, { roughness: .1, metalness: .6 })), 4.82, 2.55, 0);
-    add(g, box(2.32, .5, 2.52, mat(C.navy)), 3.65, 1.25, 0);
-    add(g, cyl(1.3, 1.3, 6.4, body, 36), -.85, 2.55, 0).rotation.z = Math.PI / 2;
-    add(g, cyl(1.32, 1.32, .5, mat(C.navy), 36), -.85, 2.55, 0).rotation.z = Math.PI / 2;
-    add(g, cyl(1.32, 1.32, .25, mat(C.orange), 36), .9, 2.55, 0).rotation.z = Math.PI / 2;
-    add(g, cyl(.42, .42, .18, mat(C.steel, { metalness: .6 })), -.85, 3.92, 0);
-    const hatch = new THREE.Group(); hatch.position.set(-.85 - .42, 4.02, 0); g.add(hatch);
+    const white = mat(tint || C.white, { roughness: .35, metalness: .2 }), dark = mat(0x1E232C, { roughness: .6 }), glass = mat(0x1B2638, { roughness: .08, metalness: .7 });
+    const chrome = mat(0xC9D0DA, { roughness: .25, metalness: .85 });
+    // Chassis and fuel tank / side guards
+    add(g, box(9.4, .42, 2.1, mat(0x2B2F38)), -.1, .95, 0);
+    for (const z of [-1.13, 1.13]) add(g, box(4.6, .22, .06, dark), -1.6, .78, z);
+    add(g, box(1.1, .5, .5, chrome), 1.75, 1.05, 1.05);
+    // Cab-over cab: tall box, big dark windscreen, black grille, bumper, headlights, mirrors, roof visor
+    const cab = new THREE.Group(); cab.position.set(3.75, 0, 0); g.add(cab);
+    add(cab, box(2.1, 2.55, 2.5, white), 0, 2.45, 0);
+    add(cab, box(.06, 1.05, 2.3, glass), 1.06, 2.95, 0);
+    add(cab, box(.06, .7, 2.0, dark), 1.06, 1.75, 0);
+    for (let i = 0; i < 4; i++) add(cab, box(.07, .05, 1.9, chrome), 1.08, 1.5 + i * .17, 0);
+    add(cab, box(.3, .38, 2.5, dark), 1.0, 1.15, 0);
+    for (const z of [-.95, .95]) add(cab, box(.07, .18, .38, mat(0xFFF3D6, { emissive: 0xFFE7B0, emissiveIntensity: .5 })), 1.08, 1.42, z);
+    for (const z of [-1.27, 1.27]) add(cab, box(.9, .75, .05, glass), .35, 3.0, z);
+    for (const z of [-1.4, 1.4]) { add(cab, box(.08, .55, .2, dark), .95, 3.05, z); }
+    add(cab, box(1.6, .35, 2.3, white), -.2, 3.9, 0);
+    for (const z of [-1, 1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .47), new THREE.MeshStandardMaterial({ map: doorTexture(), transparent: true, roughness: .5 })); d.position.set(-.05, 2.2, z * 1.255); if (z < 0) d.rotation.y = Math.PI; cab.add(d); }
+    // Oval tank with domed ends, livery on both sides
+    const tank = new THREE.Group(); tank.position.set(-.95, 2.6, 0); tank.scale.set(1, .9, 1.04); g.add(tank);
+    const R = 1.3, LEN = 6.2;
+    add(tank, cyl(R, R, LEN, white, 48), 0, 0, 0).rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) { const cap = add(tank, new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), white), s * LEN / 2, 0, 0); cap.scale.set(.32, 1, 1); }
+    for (const side of [1, -1]) {
+      const a0 = side > 0 ? -.78 : Math.PI - .78;
+      const decal = new THREE.Mesh(new THREE.CylinderGeometry(R + .012, R + .012, LEN - .5, 48, 1, true, a0, 1.56), new THREE.MeshStandardMaterial({ map: liveryTexture(side), transparent: true, roughness: .45, depthWrite: false }));
+      decal.rotation.z = Math.PI / 2; tank.add(decal);
+    }
+    // Top walkway rails and a rear ladder
+    for (const z of [-.62, .62]) { add(g, box(5.6, .05, .05, chrome), -.95, 4.25, z); for (let i = 0; i < 5; i++) add(g, box(.05, .42, .05, chrome), -3.5 + i * 1.3, 4.04, z); }
+    for (const z of [-.3, .3]) add(g, box(.06, 2.4, .06, chrome), -4.45, 2.5, z);
+    for (let i = 0; i < 6; i++) add(g, box(.05, .05, .6, chrome), -4.45, 1.5 + i * .38, 0);
+    // Manhole hatch on top (it pivots open in the hatch scenario)
+    add(g, cyl(.42, .42, .18, mat(C.steel, { metalness: .6 })), -.85, 3.82, 0);
+    const hatch = new THREE.Group(); hatch.position.set(-.85 - .42, 3.93, 0); g.add(hatch);
     add(hatch, cyl(.44, .44, .08, mat(C.steelDark, { metalness: .6 })), .42, 0, 0);
-    add(g, box(.5, .5, .5, mat(C.steelDark, { metalness: .5 })), -4.35, 1.45, .55);
-    add(g, cyl(.16, .16, .6, mat(C.orange)), -4.35, 1.45, -.45).rotation.x = Math.PI / 2;
-    const wheels = [], wheelGeo = new THREE.CylinderGeometry(.55, .55, .45, 20); wheelGeo.rotateX(Math.PI / 2);
-    for (const x of [-3.4, -2.2, 3.4]) for (const z of [-1.15, 1.15]) {
-      const w = add(g, new THREE.Mesh(wheelGeo, mat(0x1C1E24)), x, .55, z); wheels.push(w);
-      add(w, box(.5, .12, .47, mat(0x8B93A3)), 0, 0, 0);
+    // Rear outlet: meter and lock valve
+    add(g, box(.5, .5, .5, mat(C.steelDark, { metalness: .5 })), -4.3, 1.45, .55);
+    add(g, cyl(.16, .16, .6, mat(C.orange)), -4.3, 1.45, -.45).rotation.x = Math.PI / 2;
+    add(g, box(.2, .5, 2.2, dark), -4.55, .95, 0);
+    // Wheels with hubs (spin while driving)
+    const wheels = [], wheelGeo = new THREE.CylinderGeometry(.55, .55, .45, 24); wheelGeo.rotateX(Math.PI / 2);
+    for (const x of [-3.3, -2.1, 3.6]) for (const z of [-1.13, 1.13]) {
+      const w = add(g, new THREE.Mesh(wheelGeo, mat(0x15181E)), x, .55, z); wheels.push(w);
+      add(w, box(.44, .1, .47, chrome), 0, 0, 0);
     }
     g.userData = { hatch, wheels };
     return g;
