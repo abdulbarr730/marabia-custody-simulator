@@ -63,7 +63,7 @@
     <p class="sub" data-ar="نظام واحد يتحقق من الصهريج، ويقيس التعبئة، ويتتبع الرحلة، ولا يفرغ المياه إلا في خزان العميل. ثلاثة عدادات يجب أن تتطابق في كل رحلة، باللغتين العربية والإنجليزية، ومستضاف داخل المملكة.">One system that checks the truck, meters the fill, tracks the trip and releases water only at the client’s tank. Three meters must agree on every trip. Live in Arabic and English, hosted in the Kingdom.</p>
     <div class="ctas">
       <a class="btn btn-signal" href="#explore"><span data-ar="استكشف النظام">Explore the system</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="btn btn-ghost" href="/" target="_blank" rel="noopener" data-ar="افتح المحاكي ثلاثي الأبعاد">Open the 3D simulator</a>
+      <a class="btn btn-ghost" href="#plan" data-ar="اطّلع على الخطة">See the plan</a>
     </div>
     <div class="kpis">
       <div><b class="num">3</b><span data-ar="عدادات يجب أن تتطابق">meters that must agree</span></div>
@@ -112,16 +112,22 @@
           <button data-g="site" data-ar="موقع العميل">Client site</button>
           <button data-g="platform" data-ar="المنصة">Platform</button>
         </div>
+        <div class="seg" id="ex-strat">
+          <span class="lbl" data-ar="القياس عند">Measure at</span>
+          <button data-s="station" data-ar="المحطة فقط">Filling station only</button>
+          <button data-s="tanker" data-ar="على كل صهريج">On each tanker</button>
+          <button data-s="site" data-ar="عند خزان العميل">At the receiving tank</button>
+          <button class="on" data-s="all" data-ar="الثلاثة معًا ★">All three ★</button>
+        </div>
       </div>
       <div class="ex-alert" id="ex-alert"></div>
       <div class="ex-hud" id="ex-hud"></div>
       <div class="ex-actions">
-        <button class="chip-btn tour-btn" id="tour-btn" type="button"></button>
-        <button class="chip-btn play" data-scn="trip" data-ar="رحلة كاملة">A full trip</button>
-        <button class="chip-btn play" data-scn="hatch" data-ar="فتح الفتحة في الطريق">Hatch opened on the road</button>
-        <button class="chip-btn play" data-scn="offsite" data-ar="تفريغ خارج الموقع">Unloading off-site</button>
-        <button class="chip-btn play" data-scn="clone" data-ar="لوحة مستنسخة">Cloned plate</button>
-        <button class="chip-btn" data-scn="reset" data-ar="إعادة الضبط">Reset view</button>
+        <button class="chip-btn play" data-play="trip">▶ A full trip</button>
+        <button class="chip-btn play" data-play="theft">▶ Off-route discharge</button>
+        <button class="chip-btn play" data-play="leak">▶ Night-time leak</button>
+        <button class="chip-btn" id="flow-toggle">Show data flow</button>
+        <button class="chip-btn" id="ex-reset" data-ar="إعادة الضبط">Reset view</button>
         <span class="hint" data-ar="اسحب للتدوير · مرّر للتكبير">Drag to orbit · scroll to zoom</span>
       </div>
     </div>
@@ -129,12 +135,6 @@
       <div class="ex-detail" id="ex-detail"></div>
       <div class="ex-list" id="ex-list"></div>
     </aside>
-  </div>
-  <div class="wrap">
-    <a class="sim-link reveal" href="/" target="_blank" rel="noopener">
-      <div><b data-ar="جرّب المحاكي الكامل">Try the full simulator</b><span data-ar="قُد الصهريج بنفسك، وشاهد تطبيق العميل والسائق ولوحة الإدارة، وجرّب كل سيناريو للتلاعب.">Drive the tanker yourself, switch between the client, driver and office apps, and replay every tamper scenario.</span></div>
-      <span class="btn btn-signal"><span data-ar="افتح">Open</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
-    </a>
   </div>
 </section>
 
@@ -148,19 +148,20 @@
     <div class="alerts reveal">
       <div class="alert-col">
         <h3 data-ar="الهوية والتعبئة">Identity and filling</h3>
-        <div class="card alert"><h4 data-ar="لوحة أو بطاقة منسوخة">Copied plate or tag</h4><p data-ar="يجب أن تتطابق اللوحة والبطاقة مع الطلب.">Plate and tag must both match the order.</p><div class="row"><span class="tag soft">ANPR + RFID</span><span class="tag" data-ar="الصمام يبقى مغلقًا">valve stays locked</span><button class="watch" data-watch="clone" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
+        <div class="card alert"><h4 data-ar="لوحة أو بطاقة منسوخة">Copied plate or tag</h4><p data-ar="يجب أن تتطابق اللوحة والبطاقة مع الطلب.">Plate and tag must both match the order.</p><div class="row"><span class="tag soft">ANPR + RFID</span><span class="tag" data-ar="الصمام يبقى مغلقًا">valve stays locked</span></div></div>
+        <div class="card alert"><h4 data-ar="تدفق والمحطة مغلقة">Flow while the station is closed</h4><p data-ar="عداد المحطة يسجل تدفقًا دون أي صهريج: تسرب أو تعبئة غير مسجلة.">The station meter shows a flow with no tanker in the bay: a leak or an unlogged fill.</p><div class="row"><span class="tag soft" data-ar="عداد المحطة">station meter</span><span class="tag" data-ar="تنبيه ليلي">night alert</span><button class="watch" data-watch="leak" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
         <div class="card alert cv"><h4 data-ar="فيضان أو انسكاب">Overflow or spill</h4><p data-ar="الكاميرا ترصد الماء المنسكب على أرض المنصة.">The bay camera sees water on the slab.</p><div class="row"><span class="tag water" data-ar="رؤية حاسوبية">computer vision</span><span class="tag" data-ar="إغلاق الصمام وصورة">valve closes, photo saved</span></div></div>
         <div class="card alert cv"><h4 data-ar="تسرب من الخرطوم">Hose or coupling leak</h4><p data-ar="رش مرئي، أو عدم تطابق التدفق مع المستوى.">A visible spray, or flow that doesn’t match level rise.</p><div class="row"><span class="tag water" data-ar="رؤية + عدادات">vision + meters</span><span class="tag" data-ar="إيقاف التعبئة">fill paused</span></div></div>
       </div>
       <div class="alert-col">
         <h3 data-ar="الطريق">On the road</h3>
-        <div class="card alert"><h4 data-ar="فتح الفتحة في الطريق">Hatch opened on the road</h4><p data-ar="مفتاح الفتحة مع انخفاض المستوى.">Hatch switch plus a level drop.</p><div class="row"><span class="tag soft" data-ar="حساس + رادار">sensor + radar</span><span class="tag" data-ar="إنذار وتعليق الحمولة">alarm, load held</span><button class="watch" data-watch="hatch" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
+        <div class="card alert"><h4 data-ar="فتح الفتحة في الطريق">Hatch opened on the road</h4><p data-ar="مفتاح الفتحة مع انخفاض المستوى.">Hatch switch plus a level drop.</p><div class="row"><span class="tag soft" data-ar="حساس + رادار">sensor + radar</span><span class="tag" data-ar="إنذار وتعليق الحمولة">alarm, load held</span></div></div>
         <div class="card alert"><h4 data-ar="إضافة مياه آبار">Topping up with well water</h4><p data-ar="قراءة الملوحة الذائبة تقفز فجأة.">The dissolved-solids reading jumps.</p><div class="row"><span class="tag soft">TDS</span><span class="tag" data-ar="المخرج يبقى مغلقًا">outlet stays locked</span></div></div>
         <div class="card alert"><h4 data-ar="خروج عن المسار أو توقف طويل">Off route or long stop</h4><p data-ar="الصهريج يغادر الممر المخطط.">The tanker leaves its planned corridor.</p><div class="row"><span class="tag soft">GPS</span><span class="tag" data-ar="إشعار للمكتب">office notified</span></div></div>
       </div>
       <div class="alert-col">
         <h3 data-ar="التسليم والأجهزة">Delivery and devices</h3>
-        <div class="card alert"><h4 data-ar="تفريغ خارج الموقع">Unloading somewhere else</h4><p data-ar="لا يُفتح المخرج إلا داخل النطاق الجغرافي.">The outlet opens only inside the geofence.</p><div class="row"><span class="tag soft" data-ar="GPS + قفل المخرج">GPS + outlet lock</span><span class="tag" data-ar="لا يمكن التفريغ">water can’t be released</span><button class="watch" data-watch="offsite" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
+        <div class="card alert"><h4 data-ar="تفريغ خارج الموقع">Unloading somewhere else</h4><p data-ar="لا يُفتح المخرج إلا داخل النطاق الجغرافي.">The outlet opens only inside the geofence.</p><div class="row"><span class="tag soft" data-ar="GPS + قفل المخرج">GPS + outlet lock</span><span class="tag" data-ar="لا يمكن التفريغ">water can’t be released</span><button class="watch" data-watch="theft" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
         <div class="card alert"><h4 data-ar="فرق بين العدادات">Meters disagree</h4><p data-ar="الفرق يتجاوز الحد المتفق عليه.">The gap exceeds the agreed tolerance.</p><div class="row"><span class="tag soft" data-ar="3 عدادات">3 meters</span><span class="tag" data-ar="الرحلة معلّمة">trip flagged</span></div></div>
         <div class="card alert"><h4 data-ar="عبث بجهاز">Device tampering</h4><p data-ar="قطع كابل أو فتح غطاء أو فصل الطاقة.">Cable cut, cover opened or power removed.</p><div class="row"><span class="tag soft" data-ar="كل الأجهزة">all devices</span><span class="tag hot" data-ar="تنبيه فوري">instant alert</span></div></div>
       </div>
@@ -367,7 +368,7 @@
     <p data-ar="نمسح محطة تعبئة وصهريجًا، ونختار العدادات معك، ونسلّمك عرضًا ثابت السعر للمرحلة التجريبية بمؤشرات أداء متفق عليها.">We survey a filling station and a tanker, choose the meters with you, and hand over a fixed-price pilot proposal with agreed KPIs.</p>
     <div class="ctas">
       <a class="btn btn-signal" id="cta-mail" href="#next" data-ar="احجز زيارة الموقع">Book a site visit</a>
-      <a class="btn btn-ghost" href="/" target="_blank" rel="noopener" data-ar="افتح المحاكي ثلاثي الأبعاد">Open the 3D simulator</a>
+      <a class="btn btn-ghost" href="#cost" data-ar="اطّلع على الاستثمار">See the investment</a>
     </div>
     <div class="contact" id="contact-line"></div>
   </div>

@@ -48,174 +48,138 @@
 
   /* ================= Data ================= */
   const P = (lo, hi) => ({ lo, hi });
+  // m: which measurement point a part belongs to (used by "Measure at"); parts without m are always installed
   const PARTS = [
     // Station
-    { id: 'anpr', group: 'station', on: 'station', at: [6, 4.5, -4.2], name: { en: 'ANPR camera', ar: 'كاميرا قراءة اللوحات' }, desc: { en: 'Reads the plate as the tanker reaches the gate. It must match the order before anything opens.', ar: 'تقرأ لوحة الصهريج عند وصوله إلى البوابة، ويجب أن تطابق الطلب قبل فتح أي شيء.' }, spec: ['Hikvision ANPR', 'IR night'], price: P(2739, 2949) },
-    { id: 'rfid', group: 'station', on: 'station', at: [4.5, 5.9, 0], name: { en: 'UHF RFID reader', ar: 'قارئ RFID' }, desc: { en: 'Reads the tag on the windscreen: the second, independent identity check.', ar: 'يقرأ البطاقة على الزجاج الأمامي، وهي التحقق المستقل الثاني من الهوية.' }, spec: ['UHF', 'RS-485'], price: P(1030, 1583) },
-    { id: 'meter', group: 'station', on: 'station', at: [0, 5.6, -2.2], name: { en: 'DN100 electromagnetic flow meter', ar: 'عداد تدفق كهرومغناطيسي DN100' }, desc: { en: 'Counts every litre loaded, with no moving parts to wear or tamper with.', ar: 'يعدّ كل لتر يُعبأ، دون أجزاء متحركة تتآكل أو يُعبث بها.' }, spec: ['±0.5%', 'Modbus / pulse'], price: P(3100, 6500) },
-    { id: 'valve', group: 'station', on: 'station', at: [0, 5.6, -.6], name: { en: 'Motorised valve DN100', ar: 'صمام آلي DN100' }, desc: { en: 'Opens only for an authorised order and shuts at the exact quantity.', ar: 'يُفتح فقط لطلب مصرّح به، ويُغلق عند الكمية المطلوبة بالضبط.' }, spec: ['batch stop', 'fails closed'], price: P(1100, 2900) },
-    { id: 'panel', group: 'station', on: 'station', at: [3.2, 1.6, -4.6], name: { en: 'Control panel: PLC, HMI and UPS', ar: 'لوحة التحكم: PLC وشاشة ومزود طاقة احتياطي' }, desc: { en: 'Siemens S7-1200 runs the fill locally, even with no internet. Cooled stainless IP66 enclosure with DC UPS.', ar: 'وحدة Siemens S7-1200 تدير التعبئة محليًا حتى دون إنترنت، داخل خزانة مبرّدة IP66 مع طاقة احتياطية.' }, spec: ['S7-1200', 'IP66', 'UPS'], priceText: { en: 'PLC SAR 1,886 · HMI 651–1,500 · panel and UPS 6,000–10,000', ar: 'PLC ‏1,886 · الشاشة 651–1,500 · الخزانة والطاقة 6,000–10,000 ريال' } },
-    { id: 'gw5g', group: 'station', on: 'station', at: [3.2, 3.15, -4.6], name: { en: '5G industrial IoT gateway', ar: 'بوابة إنترنت الأشياء 5G' }, desc: { en: 'Sends station readings to the platform and holds them if the network drops.', ar: 'ترسل قراءات المحطة إلى المنصة وتحتفظ بها إذا انقطعت الشبكة.' }, spec: ['dual SIM', 'buffers offline'], price: P(2200, 3500) },
-    { id: 'barrier', group: 'station', on: 'station', at: [5.6, 1.4, 3.4], name: { en: 'Boom barrier', ar: 'حاجز البوابة' }, desc: { en: 'Stays down until plate, tag and order agree.', ar: 'يبقى مغلقًا حتى تتطابق اللوحة والبطاقة والطلب.' }, spec: ['Hikvision'], price: P(2649, 2649) },
-    { id: 'seat', group: 'station', on: 'station', at: [0, 4.1, 0], name: { en: 'Hatch and chute seat sensors', ar: 'حساسات تثبيت الفتحة والذراع' }, desc: { en: 'The valve refuses to open unless the filling arm is seated in the hatch.', ar: 'لا يُفتح الصمام إلا إذا كانت ذراع التعبئة مثبتة في الفتحة.' }, spec: ['interlock'], price: P(150, 300) },
-    { id: 'cv', group: 'station', on: 'station', at: [-4.5, 6, 3.9], name: { en: 'Computer-vision camera', ar: 'كاميرا الرؤية الحاسوبية' }, desc: { en: 'Watches the bay for spills, sprays, open outlets and people in the safety zone, and acts in seconds.', ar: 'تراقب المنصة لرصد الانسكاب والرش والمخارج المفتوحة ووجود أشخاص في منطقة الأمان، وتتصرف خلال ثوانٍ.' }, spec: ['edge AI', 'optional'], optional: true },
+    { id: 'anpr', group: 'station', on: 'station', at: [6, 4.5, -4.2], name: { en: 'ANPR camera', ar: 'كاميرا قراءة اللوحات' }, desc: { en: 'Reads the plate as the tanker reaches the gate. It must match the order before anything opens.', ar: 'تقرأ لوحة الصهريج عند وصوله إلى البوابة، ويجب أن تطابق الطلب قبل فتح أي شيء.' }, where: { en: 'On a pole at the gate, about 4 m up, facing incoming tankers.', ar: 'على عمود عند البوابة بارتفاع 4 أمتار تقريبًا، باتجاه الصهاريج القادمة.' }, connects: [{ en: 'Station PLC, Ethernet', ar: 'وحدة التحكم، إيثرنت' }, { en: 'Platform, via the gateway', ar: 'المنصة عبر البوابة' }], spec: ['Hikvision ANPR', 'IR night'], price: P(2739, 2949) },
+    { id: 'rfid', group: 'station', on: 'station', at: [4.5, 5.9, 0], name: { en: 'UHF RFID reader', ar: 'قارئ RFID' }, desc: { en: 'Reads the tag on the windscreen: the second, independent identity check.', ar: 'يقرأ البطاقة على الزجاج الأمامي، وهي التحقق المستقل الثاني من الهوية.' }, where: { en: 'Under the canopy beam, above the fill lane.', ar: 'أسفل عارضة المظلة، فوق مسار التعبئة.' }, connects: [{ en: 'Station PLC, RS-485', ar: 'وحدة التحكم، RS-485' }, { en: 'RFID windscreen tag, radio', ar: 'بطاقة الزجاج، لاسلكي' }], spec: ['UHF', 'RS-485'], price: P(1030, 1583) },
+    { id: 'meter', group: 'station', on: 'station', m: 'station', at: [0, 5.6, -2.2], name: { en: 'DN100 electromagnetic flow meter', ar: 'عداد تدفق كهرومغناطيسي DN100' }, desc: { en: 'Counts every litre loaded, with no moving parts to wear or tamper with.', ar: 'يعدّ كل لتر يُعبأ، دون أجزاء متحركة تتآكل أو يُعبث بها.' }, where: { en: 'On the fill pipe above the bay, before the valve.', ar: 'على أنبوب التعبئة فوق المسار، قبل الصمام.' }, connects: [{ en: 'Station PLC, Modbus and pulse', ar: 'وحدة التحكم، Modbus ونبضات' }], spec: ['±0.5%', 'Modbus / pulse'], price: P(3100, 6500) },
+    { id: 'valve', group: 'station', on: 'station', m: 'station', at: [0, 5.6, -.6], name: { en: 'Motorised valve DN100', ar: 'صمام آلي DN100' }, desc: { en: 'Opens only for an authorised order and shuts at the exact quantity.', ar: 'يُفتح فقط لطلب مصرّح به، ويُغلق عند الكمية المطلوبة بالضبط.' }, where: { en: 'On the fill pipe, just after the meter.', ar: 'على أنبوب التعبئة بعد العداد مباشرة.' }, connects: [{ en: 'Station PLC, control signal', ar: 'وحدة التحكم، إشارة تحكم' }], spec: ['batch stop', 'fails closed'], price: P(1100, 2900) },
+    { id: 'panel', group: 'station', on: 'station', at: [3.2, 1.6, -4.6], name: { en: 'Control panel: PLC, HMI and UPS', ar: 'لوحة التحكم: PLC وشاشة ومزود طاقة احتياطي' }, desc: { en: 'Siemens S7-1200 runs the fill locally, even with no internet. Cooled stainless IP66 enclosure with DC UPS.', ar: 'وحدة Siemens S7-1200 تدير التعبئة محليًا حتى دون إنترنت، داخل خزانة مبرّدة IP66 مع طاقة احتياطية.' }, where: { en: 'Beside the bay, in a shaded spot near power.', ar: 'بجانب المسار، في مكان مظلل قريب من الكهرباء.' }, connects: [{ en: 'All station devices', ar: 'كل أجهزة المحطة' }, { en: '5G gateway', ar: 'بوابة 5G' }], spec: ['S7-1200', 'IP66', 'UPS'], priceText: { en: 'PLC SAR 1,886 · HMI 651–1,500 · panel and UPS 6,000–10,000', ar: 'PLC ‏1,886 · الشاشة 651–1,500 · الخزانة والطاقة 6,000–10,000 ريال' } },
+    { id: 'gw5g', group: 'station', on: 'station', at: [3.2, 3.15, -4.6], name: { en: '5G industrial IoT gateway', ar: 'بوابة إنترنت الأشياء 5G' }, desc: { en: 'Sends station readings to the platform and holds them if the network drops.', ar: 'ترسل قراءات المحطة إلى المنصة وتحتفظ بها إذا انقطعت الشبكة.' }, where: { en: 'On top of the control panel.', ar: 'أعلى لوحة التحكم.' }, connects: [{ en: 'Station PLC, Ethernet', ar: 'وحدة التحكم، إيثرنت' }, { en: 'Platform, 5G / 4G', ar: 'المنصة، 5G / 4G' }], spec: ['dual SIM', 'buffers offline'], price: P(2200, 3500) },
+    { id: 'barrier', group: 'station', on: 'station', at: [5.6, 1.4, 3.4], name: { en: 'Boom barrier', ar: 'حاجز البوابة' }, desc: { en: 'Stays down until plate, tag and order agree.', ar: 'يبقى مغلقًا حتى تتطابق اللوحة والبطاقة والطلب.' }, where: { en: 'At the bay exit.', ar: 'عند مخرج المسار.' }, connects: [{ en: 'Station PLC', ar: 'وحدة التحكم' }], spec: ['Hikvision'], price: P(2649, 2649) },
+    { id: 'seat', group: 'station', on: 'station', m: 'station', at: [0, 4.1, 0], name: { en: 'Hatch and chute seat sensors', ar: 'حساسات تثبيت الفتحة والذراع' }, desc: { en: 'The valve refuses to open unless the filling arm is seated in the hatch.', ar: 'لا يُفتح الصمام إلا إذا كانت ذراع التعبئة مثبتة في الفتحة.' }, where: { en: 'On the filling arm.', ar: 'على ذراع التعبئة.' }, connects: [{ en: 'Station PLC, interlock', ar: 'وحدة التحكم، قفل أمان' }], spec: ['interlock'], price: P(150, 300) },
+    { id: 'cv', group: 'station', on: 'station', at: [-4.5, 6, 3.9], name: { en: 'Computer-vision camera', ar: 'كاميرا الرؤية الحاسوبية' }, desc: { en: 'Watches the bay for spills, sprays, open outlets and people in the safety zone, and acts in seconds.', ar: 'تراقب المنصة لرصد الانسكاب والرش والمخارج المفتوحة ووجود أشخاص في منطقة الأمان، وتتصرف خلال ثوانٍ.' }, where: { en: 'On a canopy corner, looking down on the bay.', ar: 'على زاوية المظلة، مطلة على المسار.' }, connects: [{ en: 'Edge AI box, then the PLC', ar: 'جهاز الذكاء الطرفي ثم وحدة التحكم' }], spec: ['edge AI', 'optional'], optional: true },
     // Tanker
-    { id: 'gps', group: 'tanker', on: 'tanker', at: [3.65, 3.35, 0], name: { en: 'GPS tracker', ar: 'جهاز تتبع GPS' }, desc: { en: 'Live position, route, speed and stops. CST-approved and WASL-ready.', ar: 'الموقع المباشر والمسار والسرعة والتوقفات. معتمد ومتوافق مع منصة وصل.' }, spec: ['Teltonika', 'WASL'], price: P(454, 893) },
-    { id: 'radar', group: 'tanker', on: 'tanker', at: [-2.6, 3.9, 0], name: { en: 'Radar tank-level sensor', ar: 'حساس رادار لمستوى الخزان' }, desc: { en: 'Measures what the tanker carries: the second of the three meters.', ar: 'يقيس ما يحمله الصهريج، وهو العداد الثاني من الثلاثة.' }, spec: ['non-contact'], price: P(1200, 2500) },
-    { id: 'tds', group: 'tanker', on: 'tanker', at: [1.2, 3.85, 0], name: { en: 'TDS purity sensor', ar: 'حساس نقاء المياه TDS' }, desc: { en: 'A jump in dissolved solids means water was topped up; the outlet stays locked.', ar: 'ارتفاع الأملاح الذائبة يعني إضافة مياه، فيبقى المخرج مغلقًا.' }, spec: ['RS-485'], price: P(600, 1152) },
-    { id: 'hatch', group: 'tanker', on: 'tanker', at: [-.85, 4.25, 0], name: { en: 'Hatch and outlet-valve sensors', ar: 'حساسات الفتحة وصمام المخرج' }, desc: { en: 'Any opening away from the station or the client site raises an alarm.', ar: 'أي فتح بعيدًا عن المحطة أو موقع العميل يطلق إنذارًا.' }, spec: ['2 per tanker'], price: P(100, 200), per: { en: 'per sensor', ar: 'للحساس' } },
-    { id: 'dn80', group: 'tanker', on: 'tanker', at: [-4.35, 1.5, .55], name: { en: 'DN80 battery outlet meter', ar: 'عداد مخرج DN80 بالبطارية' }, desc: { en: 'Counts every litre delivered, without mains power: the third meter.', ar: 'يعدّ كل لتر يُسلَّم دون كهرباء خارجية، وهو العداد الثالث.' }, spec: ['battery', 'sealed'], price: P(5000, 9000) },
-    { id: 'lock', group: 'tanker', on: 'tanker', at: [-4.35, 1.45, -.6], name: { en: 'Outlet lock valve', ar: 'صمام قفل المخرج' }, desc: { en: 'Unlocks only inside the client’s geofence, after the client confirms.', ar: 'لا يُفتح إلا داخل النطاق الجغرافي للعميل وبعد تأكيده.' }, spec: ['geofenced'], price: P(1000, 1500) },
-    { id: 'gw4g', group: 'tanker', on: 'tanker', at: [2.3, 1.4, 1.25], name: { en: '4G tanker gateway', ar: 'بوابة 4G للصهريج' }, desc: { en: 'Collects every sensor and buffers readings when coverage drops.', ar: 'تجمع قراءات كل الحساسات وتحفظها عند ضعف التغطية.' }, spec: ['store-and-forward'], price: P(985, 985) },
-    { id: 'dashcam', group: 'tanker', on: 'tanker', at: [4.9, 3.0, 0], name: { en: 'Dual dashcam', ar: 'كاميرا مزدوجة' }, desc: { en: 'Front and rear video, stored on the truck as evidence.', ar: 'فيديو أمامي وخلفي يُحفظ على الصهريج كدليل.' }, spec: ['local storage'], price: P(650, 1200) },
-    { id: 'driverid', group: 'tanker', on: 'tanker', at: [3.6, 2.2, -1.3], name: { en: 'Driver ID reader', ar: 'قارئ هوية السائق' }, desc: { en: 'Links every trip to the driver who made it.', ar: 'يربط كل رحلة بالسائق الذي نفذها.' }, spec: ['token'], price: P(250, 500) },
-    { id: 'tag', group: 'tanker', on: 'tanker', at: [4.9, 2.1, .85], name: { en: 'RFID windscreen tag', ar: 'بطاقة RFID على الزجاج' }, desc: { en: 'The tanker’s second identity, read at the gate.', ar: 'الهوية الثانية للصهريج، تُقرأ عند البوابة.' }, spec: ['tamper-evident'], price: P(37.5, 75), per: { en: 'per tag', ar: 'للبطاقة' } },
+    { id: 'gps', group: 'tanker', on: 'tanker', at: [3.65, 3.35, 0], name: { en: 'GPS tracker', ar: 'جهاز تتبع GPS' }, desc: { en: 'Live position, route, speed and stops. CST-approved and WASL-ready.', ar: 'الموقع المباشر والمسار والسرعة والتوقفات. معتمد ومتوافق مع منصة وصل.' }, where: { en: 'Behind the dashboard, antenna on the cab roof.', ar: 'خلف لوحة القيادة، والهوائي على سقف المقصورة.' }, connects: [{ en: 'Tanker gateway', ar: 'بوابة الصهريج' }, { en: 'WASL, where required', ar: 'منصة وصل عند الحاجة' }], spec: ['Teltonika', 'WASL'], price: P(454, 893) },
+    { id: 'radar', group: 'tanker', on: 'tanker', m: 'tanker', at: [-2.6, 3.9, 0], name: { en: 'Radar tank-level sensor', ar: 'حساس رادار لمستوى الخزان' }, desc: { en: 'Measures what the tanker carries and spots any drop on the road.', ar: 'يقيس ما يحمله الصهريج ويرصد أي انخفاض في الطريق.' }, where: { en: 'On top of the tank, looking down.', ar: 'أعلى الخزان، موجّه إلى الأسفل.' }, connects: [{ en: 'Tanker gateway, RS-485', ar: 'بوابة الصهريج، RS-485' }], spec: ['non-contact'], price: P(1200, 2500) },
+    { id: 'tds', group: 'tanker', on: 'tanker', at: [1.2, 3.85, 0], name: { en: 'TDS purity sensor', ar: 'حساس نقاء المياه TDS' }, desc: { en: 'A jump in dissolved solids means water was topped up; the outlet stays locked.', ar: 'ارتفاع الأملاح الذائبة يعني إضافة مياه، فيبقى المخرج مغلقًا.' }, where: { en: 'Inside the tank, near the outlet line.', ar: 'داخل الخزان، قرب خط المخرج.' }, connects: [{ en: 'Tanker gateway, RS-485', ar: 'بوابة الصهريج، RS-485' }], spec: ['RS-485'], price: P(600, 1152) },
+    { id: 'hatch', group: 'tanker', on: 'tanker', at: [-.85, 4.25, 0], name: { en: 'Hatch and outlet-valve sensors', ar: 'حساسات الفتحة وصمام المخرج' }, desc: { en: 'Any opening away from the station or the client site raises an alarm.', ar: 'أي فتح بعيدًا عن المحطة أو موقع العميل يطلق إنذارًا.' }, where: { en: 'On the roof hatch and the outlet valve.', ar: 'على الفتحة العلوية وصمام المخرج.' }, connects: [{ en: 'Tanker gateway, digital input', ar: 'بوابة الصهريج، مدخل رقمي' }], spec: ['2 per tanker'], price: P(100, 200), per: { en: 'per sensor', ar: 'للحساس' } },
+    { id: 'dn80', group: 'tanker', on: 'tanker', m: 'tanker', at: [-4.35, 1.5, .55], name: { en: 'DN80 battery outlet meter', ar: 'عداد مخرج DN80 بالبطارية' }, desc: { en: 'Counts every litre delivered, without mains power.', ar: 'يعدّ كل لتر يُسلَّم دون كهرباء خارجية.' }, where: { en: 'On the outlet pipe at the rear, in a sealed housing.', ar: 'على أنبوب المخرج في الخلف، داخل غلاف مختوم.' }, connects: [{ en: 'Tanker gateway, pulse or Modbus', ar: 'بوابة الصهريج، نبضات أو Modbus' }], spec: ['battery', 'sealed'], price: P(5000, 9000) },
+    { id: 'lock', group: 'tanker', on: 'tanker', m: 'tanker', at: [-4.35, 1.45, -.6], name: { en: 'Outlet lock valve', ar: 'صمام قفل المخرج' }, desc: { en: 'Unlocks only inside the client’s geofence, after the client confirms.', ar: 'لا يُفتح إلا داخل النطاق الجغرافي للعميل وبعد تأكيده.' }, where: { en: 'On the outlet, after the meter.', ar: 'على المخرج بعد العداد.' }, connects: [{ en: 'Tanker gateway, control signal', ar: 'بوابة الصهريج، إشارة تحكم' }], spec: ['geofenced'], price: P(1000, 1500) },
+    { id: 'gw4g', group: 'tanker', on: 'tanker', at: [2.3, 1.4, 1.25], name: { en: '4G tanker gateway', ar: 'بوابة 4G للصهريج' }, desc: { en: 'Collects every sensor and buffers readings when coverage drops.', ar: 'تجمع قراءات كل الحساسات وتحفظها عند ضعف التغطية.' }, where: { en: 'In a sealed box on the chassis.', ar: 'في صندوق مختوم على الهيكل.' }, connects: [{ en: 'All tanker sensors', ar: 'كل حساسات الصهريج' }, { en: 'Platform, 4G', ar: 'المنصة، 4G' }], spec: ['store-and-forward'], price: P(985, 985) },
+    { id: 'dashcam', group: 'tanker', on: 'tanker', at: [4.9, 3.0, 0], name: { en: 'Dual dashcam', ar: 'كاميرا مزدوجة' }, desc: { en: 'Front and rear video, stored on the truck as evidence.', ar: 'فيديو أمامي وخلفي يُحفظ على الصهريج كدليل.' }, where: { en: 'Windscreen and rear of the tank.', ar: 'الزجاج الأمامي وخلف الخزان.' }, connects: [{ en: 'Local storage', ar: 'تخزين محلي' }], spec: ['local storage'], price: P(650, 1200) },
+    { id: 'driverid', group: 'tanker', on: 'tanker', at: [3.6, 2.2, -1.3], name: { en: 'Driver ID reader', ar: 'قارئ هوية السائق' }, desc: { en: 'Links every trip to the driver who made it.', ar: 'يربط كل رحلة بالسائق الذي نفذها.' }, where: { en: 'On the dashboard, by the driver.', ar: 'على لوحة القيادة بجانب السائق.' }, connects: [{ en: 'GPS tracker', ar: 'جهاز التتبع' }], spec: ['token'], price: P(250, 500) },
+    { id: 'tag', group: 'tanker', on: 'tanker', at: [4.9, 2.1, .85], name: { en: 'RFID windscreen tag', ar: 'بطاقة RFID على الزجاج' }, desc: { en: 'The tanker’s second identity, read at the gate.', ar: 'الهوية الثانية للصهريج، تُقرأ عند البوابة.' }, where: { en: 'Inside the windscreen, lower corner.', ar: 'داخل الزجاج الأمامي، في الزاوية السفلية.' }, connects: [{ en: 'Station RFID reader, radio', ar: 'قارئ المحطة، لاسلكي' }], spec: ['tamper-evident'], price: P(37.5, 75), per: { en: 'per tag', ar: 'للبطاقة' } },
     // Site
-    { id: 'nbiot', group: 'site', on: 'site', at: [0, 5.9, -5], name: { en: 'Receiving-tank sensor', ar: 'حساس خزان العميل' }, desc: { en: 'Battery NB-IoT level sensor that confirms the client’s tank actually rose.', ar: 'حساس مستوى بالبطارية عبر NB-IoT يؤكد ارتفاع مستوى خزان العميل فعليًا.' }, spec: ['NB-IoT', 'battery'], price: P(1850, 3300) },
-    { id: 'geofence', group: 'site', on: 'site', at: [-8.8, .2, 0], name: { en: 'Delivery geofence', ar: 'النطاق الجغرافي للتسليم' }, desc: { en: 'A virtual fence around each client site. The outlet can only open inside it.', ar: 'سياج افتراضي حول كل موقع عميل، ولا يُفتح المخرج إلا داخله.' }, spec: ['software'], software: true },
-    { id: 'receipt', group: 'site', on: 'site', at: [3.5, 3.8, 4.2], name: { en: 'Client app and digital receipt', ar: 'تطبيق العميل والإيصال الرقمي' }, desc: { en: 'The client confirms the tank is ready, watches the litres and gets a receipt.', ar: 'يؤكد العميل جاهزية الخزان، ويتابع اللترات، ويستلم إيصالًا.' }, spec: ['AR · EN'], software: true },
+    { id: 'nbiot', group: 'site', on: 'site', m: 'site', at: [0, 5.9, -5], name: { en: 'Receiving-tank sensor', ar: 'حساس خزان العميل' }, desc: { en: 'Battery NB-IoT level sensor that confirms the client’s tank actually rose.', ar: 'حساس مستوى بالبطارية عبر NB-IoT يؤكد ارتفاع مستوى خزان العميل فعليًا.' }, where: { en: 'On top of the client’s tank.', ar: 'أعلى خزان العميل.' }, connects: [{ en: 'Platform, NB-IoT network', ar: 'المنصة، شبكة NB-IoT' }], spec: ['NB-IoT', 'battery'], price: P(1850, 3300) },
+    { id: 'geofence', group: 'site', on: 'site', at: [-8.8, .2, 0], name: { en: 'Delivery geofence', ar: 'النطاق الجغرافي للتسليم' }, desc: { en: 'A virtual fence around each client site. The outlet can only open inside it.', ar: 'سياج افتراضي حول كل موقع عميل، ولا يُفتح المخرج إلا داخله.' }, where: { en: 'Drawn on the map; nothing is installed.', ar: 'يُرسم على الخريطة دون تركيب أي جهاز.' }, connects: [{ en: 'GPS tracker and outlet lock', ar: 'جهاز التتبع وقفل المخرج' }], spec: ['software'], software: true },
+    { id: 'receipt', group: 'site', on: 'site', at: [3.5, 3.8, 4.2], name: { en: 'Client app and digital receipt', ar: 'تطبيق العميل والإيصال الرقمي' }, desc: { en: 'The client confirms the tank is ready, watches the litres and gets a receipt.', ar: 'يؤكد العميل جاهزية الخزان، ويتابع اللترات، ويستلم إيصالًا.' }, where: { en: 'On the client’s phone.', ar: 'على هاتف العميل.' }, connects: [{ en: 'Platform', ar: 'المنصة' }], spec: ['AR · EN'], software: true },
     // Platform
-    { id: 'platform', group: 'platform', on: 'platform', at: [1.5, 12, -3], name: { en: 'Mijdaf platform, hosted in Saudi Arabia', ar: 'منصة مجداف، مستضافة في المملكة' }, desc: { en: 'Reconciles every trip, runs the agentic operations layer, and serves the dashboard, apps, reports and APIs.', ar: 'تطابق كل رحلة، وتشغّل طبقة العمليات الذكية، وتخدم لوحة التحكم والتطبيقات والتقارير والواجهات البرمجية.' }, spec: ['KSA', 'MQTT', 'API'], software: true },
+    { id: 'platform', group: 'platform', on: 'platform', at: [1.5, 12, -3], name: { en: 'Mijdaf platform, hosted in Saudi Arabia', ar: 'منصة مجداف، مستضافة في المملكة' }, desc: { en: 'Reconciles every trip, raises alerts, and serves the dashboard, apps, reports and APIs.', ar: 'تطابق كل رحلة، وتطلق التنبيهات، وتخدم لوحة التحكم والتطبيقات والتقارير والواجهات البرمجية.' }, where: { en: 'A Saudi cloud region or your own server.', ar: 'منطقة سحابية سعودية أو خادمك الخاص.' }, connects: [{ en: 'Every gateway and app', ar: 'كل البوابات والتطبيقات' }, { en: 'ERP, WASL, SWA feeds', ar: 'ERP ووصل والهيئة' }], spec: ['KSA', 'MQTT', 'API'], software: true },
   ];
   const GROUPS = { station: { en: 'Filling station', ar: 'محطة التعبئة' }, tanker: { en: 'Tanker', ar: 'الصهريج' }, site: { en: 'Client site', ar: 'موقع العميل' }, platform: { en: 'Platform', ar: 'المنصة' } };
+  const STRATEGIES = { station: { en: 'Filling station only', ar: 'محطة التعبئة فقط' }, tanker: { en: 'On each tanker', ar: 'على كل صهريج' }, site: { en: 'At the receiving tank', ar: 'عند خزان العميل' }, all: { en: 'All three', ar: 'الثلاثة معًا' } };
+  const SCENARIOS = {
+    trip: { name: { en: 'A full trip', ar: 'رحلة كاملة' }, steps: [
+      { en: 'The tanker drives into the station zone', ar: 'الصهريج يدخل نطاق المحطة' },
+      { en: 'Camera and tag confirm TNK-07 and driver 114', ar: 'الكاميرا والبطاقة تؤكدان TNK-07 والسائق 114' },
+      { en: 'Filling: the station meter counts every litre and stops at the order', ar: 'التعبئة: عداد المحطة يحسب كل لتر ويتوقف عند الكمية المطلوبة' },
+      { en: 'On the road: position, level and hatch every few seconds', ar: 'في الطريق: الموقع والمستوى والفتحة كل بضع ثوانٍ' },
+      { en: 'Inside the client’s geofence; the outlet unlocks', ar: 'داخل نطاق العميل، ويُفتح المخرج' },
+      { en: 'Delivering: the outlet meter counts into the client’s tank', ar: 'التسليم: عداد المخرج يحسب داخل خزان العميل' },
+      { en: 'Meters agree; the digital receipt is sent', ar: 'تطابقت العدادات وأُرسل الإيصال الرقمي' }] },
+    theft: { name: { en: 'Off-route discharge', ar: 'تفريغ خارج المسار' }, steps: [
+      { en: 'TNK-07 leaves the station with a full load', ar: 'TNK-07 يغادر المحطة بحمولة كاملة' },
+      { en: 'It stops away from every approved site', ar: 'يتوقف بعيدًا عن كل المواقع المعتمدة' },
+      { en: 'The outlet stays locked outside the geofence', ar: 'المخرج يبقى مغلقًا خارج النطاق' },
+      { en: 'Operations are alerted within seconds', ar: 'يُبلَّغ فريق العمليات خلال ثوانٍ' }] },
+    leak: { name: { en: 'Night-time leak', ar: 'تسرب ليلي' }, steps: [
+      { en: '02:14 · station closed, nobody in the bay', ar: '02:14 · المحطة مغلقة ولا أحد في المسار' },
+      { en: 'The station meter still shows a flow', ar: 'عداد المحطة ما زال يسجل تدفقًا' },
+      { en: 'Night-time flow alert: possible leak', ar: 'تنبيه تدفق ليلي: تسرب محتمل' }] },
+  };
   const ALERTS = {
-    gate: ['ok', { en: 'Gate', ar: 'البوابة' }, { en: 'Plate and tag matched order T-2041. Barrier and valve unlocked.', ar: 'تطابقت اللوحة والبطاقة مع الطلب T-2041. فُتح الحاجز والصمام.' }],
-    fill: ['ok', { en: 'Filling', ar: 'التعبئة' }, { en: 'DN100 meter counting. The valve stops at exactly 15,000 L.', ar: 'العداد يحسب، والصمام يتوقف عند 15,000 لتر بالضبط.' }],
-    sealed: ['ok', { en: 'Loaded and sealed', ar: 'تمت التعبئة والختم' }, { en: '15,000 L loaded. Hatch closed and sealed.', ar: 'تمت تعبئة 15,000 لتر، وأُغلقت الفتحة وخُتمت.' }],
-    road: ['ok', { en: 'On the road', ar: 'في الطريق' }, { en: 'Position, level, purity and hatch status stream every few seconds.', ar: 'الموقع والمستوى والنقاء وحالة الفتحة تُرسل كل بضع ثوانٍ.' }],
-    geofence: ['ok', { en: 'Inside the client geofence', ar: 'داخل نطاق العميل' }, { en: 'The client confirms the tank is ready. Outlet unlocked.', ar: 'أكد العميل جاهزية الخزان، وفُتح المخرج.' }],
-    deliver: ['ok', { en: 'Delivering', ar: 'جارٍ التسليم' }, { en: 'Outlet meter counting into the client’s tank; the tank sensor confirms the rise.', ar: 'عداد المخرج يحسب داخل خزان العميل، وحساس الخزان يؤكد ارتفاع المستوى.' }],
-    approach: ['ok', { en: 'A tanker approaches', ar: 'صهريج يقترب' }, { en: 'The camera reads the plate and the reader looks for its tag.', ar: 'الكاميرا تقرأ اللوحة والقارئ يبحث عن البطاقة.' }],
-    receipt: ['ok',{ en: 'Receipt issued', ar: 'صدر الإيصال' }, { en: 'Station 15,000 L · tank 15,000 L · outlet 14,994 L. Within tolerance.', ar: 'المحطة 15,000 · الخزان 15,000 · المخرج 14,994 لترًا. ضمن الحد المسموح.' }],
-    hatch: ['hot', { en: 'Hatch opened on the road', ar: 'فُتحت الفتحة في الطريق' }, { en: 'Level dropping. Load held; office and client notified.', ar: 'المستوى ينخفض. عُلّقت الحمولة وأُبلغ المكتب والعميل.' }],
-    offsite: ['hot', { en: 'Outlet stays locked', ar: 'المخرج يبقى مغلقًا' }, { en: 'The tanker is outside every approved site. Office alerted with the location.', ar: 'الصهريج خارج كل المواقع المعتمدة. أُبلغ المكتب بالموقع.' }],
-    clone: ['hot', { en: 'Cloned plate', ar: 'لوحة مستنسخة' }, { en: 'The plate reads TNK-07, but the tag is missing and TNK-07’s GPS is 24 km away. Barrier and valve stay locked.', ar: 'اللوحة تُقرأ TNK-07، لكن البطاقة غير موجودة وموقع TNK-07 الحقيقي على بعد 24 كم. يبقى الحاجز والصمام مغلقين.' }],
+    theft: { en: 'Outlet held outside the geofence · TNK-07', ar: 'المخرج مغلق خارج النطاق · TNK-07' },
+    leak: { en: 'Night-time flow at Station A', ar: 'تدفق ليلي في المحطة أ' },
   };
 
   /* ================= Explorer ================= */
-  let ex = null, picked = null, exGroup = 'all', lastAlert = null;
+  let ex = null, picked = null, exGroup = 'all', strategy = 'all', running = null, runStep = 0, lastAlert = null, hudVals = { station: 0, tanker: 0, speed: 0 };
+  const installed = p => !p.m || strategy === 'all' || p.m === strategy;
   function priceLine(p) {
     if (p.software) return L({ en: 'Software · included in the platform', ar: 'برمجيات · ضمن المنصة' });
     if (p.optional) return L({ en: 'Optional module · priced after the site survey', ar: 'وحدة اختيارية · تُسعّر بعد مسح الموقع' });
     if (p.priceText) return L(p.priceText);
     const per = p.per ? L(p.per) : L({ en: 'per unit', ar: 'للوحدة' });
     const r = p.price.lo === p.price.hi ? fmt(p.price.lo) : `${fmt(p.price.lo)}–${fmt(p.price.hi)}`;
-    return lang === 'ar' ? `${r} ريال ${per}` : `SAR ${r} ${per}`;
+    return `${r} ${per}`;
   }
   function renderExplorer() {
     const list = $('#ex-list'); if (!list) return;
     let html = '';
     for (const g of Object.keys(GROUPS)) {
       const items = PARTS.map((p, i) => [p, i]).filter(([p]) => p.group === g);
-      html += `<div class="ex-group"><span>${L(GROUPS[g])}</span><span>${items.length}</span></div>`;
+      html += `<div class="ex-group"><span>${L(GROUPS[g])}</span><span>${items.length} ${L({ en: 'parts', ar: 'أجزاء' })}</span></div>`;
       for (const [p, i] of items) {
         const tag = p.optional ? `<span class="tag soft">${L({ en: 'Optional', ar: 'اختياري' })}</span>` : p.software ? `<span class="tag water">${L({ en: 'Software', ar: 'برمجيات' })}</span>` : '';
-        html += `<button class="ex-item${picked === p.id ? ' on' : ''}" data-id="${p.id}"><i>${i + 1}</i><span>${L(p.name)}</span>${tag}</button>`;
+        html += `<button class="ex-item${picked === p.id ? ' on' : ''}${installed(p) ? '' : ' off'}" data-id="${p.id}"><i>${i + 1}</i><span>${L(p.name)}</span>${tag}</button>`;
       }
     }
     list.innerHTML = html;
     $$('.ex-item', list).forEach(b => b.addEventListener('click', () => pick(b.dataset.id)));
     const d = $('#ex-detail'), p = PARTS.find(x => x.id === picked);
+    const sec = (t, body) => `<div class="dsec"><small>${L(t)}</small>${body}</div>`;
     d.innerHTML = p
-      ? `<span class="tag soft">${L(GROUPS[p.group])}</span><h3>${PARTS.indexOf(p) + 1}. ${L(p.name)}</h3><p>${L(p.desc)}</p><div class="spec">${p.spec.map(s => `<span class="tag water">${s}</span>`).join('')}</div><div class="price">${priceLine(p)}</div>`
-      : `<span class="tag">${L({ en: '22 parts', ar: '22 جزءًا' })}</span><h3>${L({ en: 'The whole custody chain', ar: 'سلسلة الحوكمة كاملة' })}</h3><p>${L({ en: 'Station, tanker, client site and the platform above them. Pick a part to fly to it, or play a scenario below the model.', ar: 'المحطة والصهريج وموقع العميل والمنصة فوقها. اختر جزءًا للانتقال إليه، أو شغّل سيناريو أسفل النموذج.' })}</p>`;
-    if (lastAlert) showAlert(lastAlert);
+      ? `<button class="back" id="ex-back">${L({ en: '← All parts', ar: 'كل الأجزاء ←' })}</button><span class="tag soft">${L(GROUPS[p.group])}</span><h3>${PARTS.indexOf(p) + 1}. ${L(p.name)}</h3>`
+        + (installed(p) ? '' : `<div class="notin">${L({ en: 'Not installed with this measurement option', ar: 'غير مركّب مع خيار القياس هذا' })}</div>`)
+        + sec({ en: 'What it does', ar: 'وظيفته' }, `<p>${L(p.desc)}</p>`)
+        + sec({ en: 'Where it goes', ar: 'مكانه' }, `<p>${L(p.where)}</p>`)
+        + sec({ en: 'Connects to', ar: 'يتصل بـ' }, `<ul>${p.connects.map(c => `<li>${L(c)}</li>`).join('')}</ul>`)
+        + sec({ en: 'Key specifications', ar: 'المواصفات الرئيسية' }, `<div class="spec">${p.spec.map(s => `<span class="tag water">${s}</span>`).join('')}</div>`)
+        + sec({ en: 'Indicative price (SAR, excl. VAT)', ar: 'السعر التقديري (ريال، دون الضريبة)' }, `<div class="price">${priceLine(p)}</div>`)
+      : `<p>${L({ en: 'The filling station, a tanker and a client site, with the platform above them. Pick a part from the list or click a pin.', ar: 'محطة التعبئة والصهريج وموقع العميل، والمنصة فوقها. اختر جزءًا من القائمة أو اضغط على رقم.' })}</p>`;
+    const back = $('#ex-back'); if (back) back.addEventListener('click', () => { picked = null; $$('.pin').forEach(b => b.classList.remove('on')); renderExplorer(); });
+    $$('#ex-strat button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === strategy));
+    renderRunUI();
   }
-  function pick(id) { userTook(); picked = id; renderExplorer(); if (ex) ex.focus(id); }
+  function pick(id) { picked = id; renderExplorer(); if (ex) ex.focus(id); }
   function showAlert(key) {
     lastAlert = key; const box = $('#ex-alert');
-    if (key) hudStep(key);
     if (!key) { box.className = 'ex-alert'; return; }
-    const [kind, t, m] = ALERTS[key];
-    box.className = 'ex-alert show' + (kind === 'ok' ? ' ok' : ''); box.innerHTML = `<b>${L(t)}</b>${L(m)}`;
+    box.className = 'ex-alert show'; box.innerHTML = `<b>⚠ ${L(ALERTS[key])}</b>${L({ en: 'Sent to operations by SMS, WhatsApp and push.', ar: 'أُرسل إلى العمليات عبر الرسائل وواتساب والإشعارات.' })}`;
   }
-
-  /* ----- Live three-meter readout ----- */
-  const SCN = { trip: { en: 'A full trip', ar: 'رحلة كاملة' }, hatch: { en: 'Hatch opened on the road', ar: 'فتح الفتحة في الطريق' }, offsite: { en: 'Unloading off-site', ar: 'تفريغ خارج الموقع' }, clone: { en: 'Cloned plate', ar: 'لوحة مستنسخة' } };
-  const TOUR = ['trip', 'hatch', 'offsite', 'clone'];
-  const hud = { scn: null, station: 0, tank: 0, outlet: 0, bad: '', stat: null, statKind: '', steps: 0, step: 0 };
-  const STEPS = { trip: ['gate', 'fill', 'sealed', 'road', 'geofence', 'deliver', 'receipt'], hatch: ['road', 'hatch'], offsite: ['road', 'offsite'], clone: ['approach', 'clone'] };
-  const anims = {};
-  function animate(k, to, ms) {
-    const from = hud[k], s = performance.now(); anims[k] = s;
-    (function f(n) { if (anims[k] !== s) return; const t = Math.min(1, (n - s) / ms); hud[k] = Math.round(from + (to - from) * t); paintHud(); if (t < 1) requestAnimationFrame(f); })(s);
-  }
-  function hudStart(scn) {
-    Object.keys(anims).forEach(k => delete anims[k]);
-    const full = scn === 'hatch' || scn === 'offsite';
-    Object.assign(hud, { scn, station: full ? 15000 : 0, tank: full ? 15000 : 0, outlet: 0, bad: '', stat: { en: 'Watching', ar: 'قيد المراقبة' }, statKind: '', step: 0 });
-    renderHud();
-  }
-  function hudStep(key) {
-    const st = STEPS[hud.scn] || []; const i = st.indexOf(key); if (i >= 0) hud.step = i + 1;
-    const S = (en, ar, kind) => { hud.stat = { en, ar }; hud.statKind = kind || ''; };
-    switch (key) {
-      case 'gate': S('Identity matched', 'تطابقت الهوية', 'ok'); break;
-      case 'fill': S('Filling · valve open', 'تعبئة · الصمام مفتوح'); animate('station', 15000, 2800); animate('tank', 15000, 3000); break;
-      case 'sealed': hud.station = hud.tank = 15000; S('Loaded and sealed', 'تمت التعبئة والختم', 'ok'); break;
-      case 'road': S('In transit · outlet locked', 'في الطريق · المخرج مغلق'); break;
-      case 'geofence': S('Inside geofence · outlet unlocked', 'داخل النطاق · المخرج مفتوح', 'ok'); break;
-      case 'deliver': S('Delivering', 'جارٍ التسليم'); animate('outlet', 14994, 3000); break;
-      case 'receipt': hud.outlet = 14994; S('3 meters agree · receipt sent', 'تطابقت العدادات الثلاثة · أُرسل الإيصال', 'ok'); break;
-      case 'hatch': hud.bad = 'tank'; animate('tank', 14210, 4200); S('Level dropping · load held', 'المستوى ينخفض · الحمولة معلّقة', 'hot'); break;
-      case 'offsite': hud.bad = 'outlet'; S('Outside every site · outlet locked', 'خارج المواقع · المخرج مغلق', 'hot'); break;
-      case 'approach': S('Checking identity', 'جارٍ التحقق من الهوية'); break;
-      case 'clone': S('Plate cloned · blocked at gate', 'لوحة مستنسخة · منع عند البوابة', 'hot'); break;
-    }
-    paintHud();
-  }
-  function renderHud() {
-    const el = $('#ex-hud'); if (!el) return;
-    const rows = [['station', { en: 'Station meter', ar: 'عداد المحطة' }], ['tank', { en: 'Tank level', ar: 'مستوى الخزان' }], ['outlet', { en: 'Outlet meter', ar: 'عداد المخرج' }]];
-    const idx = hud.scn ? TOUR.indexOf(hud.scn) + 1 : 0;
-    el.innerHTML = `<div class="hd"><span class="live${tourOn ? '' : ' off'}"></span><b>${hud.scn ? L(SCN[hud.scn]) : L({ en: 'Live meters', ar: 'العدادات المباشرة' })}</b><span>${tourOn && idx ? idx + ' / ' + TOUR.length : ''}</span></div>`
-      + rows.map(([k, t]) => `<div class="m" data-k="${k}"><div><span>${L(t)}</span><b class="num"></b></div><i><em></em></i></div>`).join('')
-      + `<div class="stat"></div><div class="dots"></div>`;
+  // Scenario buttons, step list and the live meter panel
+  function renderRunUI() {
+    $$('[data-play]').forEach(b => { const s = b.dataset.play; b.classList.toggle('on', running === s); b.textContent = running === s ? `■ ${L({ en: 'Stop', ar: 'إيقاف' })}` : `▶ ${L(SCENARIOS[s].name)}`; });
+    const fb = $('#flow-toggle'); if (fb) { fb.classList.toggle('on', !!(ex && ex.flow)); fb.textContent = L({ en: 'Show data flow', ar: 'إظهار تدفق البيانات' }); }
+    const hud = $('#ex-hud'); if (!hud) return;
+    if (!running) { hud.classList.remove('show'); return; }
+    const sc = SCENARIOS[running];
+    hud.classList.add('show');
+    hud.innerHTML = `<div class="hd"><span class="live"></span><b>${L(sc.name)}</b></div><ol>${sc.steps.map((s, i) => `<li class="${i < runStep ? 'done' : i === runStep ? 'now' : ''}">${L(s)}</li>`).join('')}</ol>
+      <div class="meters"><div><span>${L({ en: 'Station meter', ar: 'عداد المحطة' })}</span><b class="num" id="hv-st"></b></div><div><span>${L({ en: 'Tanker meter', ar: 'عداد الصهريج' })}</span><b class="num" id="hv-tk"></b></div><div><span>${L({ en: 'Speed', ar: 'السرعة' })}</span><b class="num" id="hv-sp"></b></div><div><span>${L({ en: 'Variance', ar: 'الفرق' })}</span><b class="num" id="hv-va"></b></div></div>`;
     paintHud();
   }
   function paintHud() {
-    const el = $('#ex-hud'); if (!el || !el.firstChild) return;
-    $$('.m', el).forEach(m => { const k = m.dataset.k, v = hud[k]; $('b', m).textContent = fmt(v) + ' L'; $('em', m).style.width = (v / 150) + '%'; m.classList.toggle('bad', hud.bad === k); });
-    const s = $('.stat', el); s.textContent = hud.stat ? L(hud.stat) : ''; s.className = 'stat' + (hud.statKind ? ' ' + hud.statKind : '');
-    const st = STEPS[hud.scn] || []; $('.dots', el).innerHTML = st.map((_, i) => `<span class="${i < hud.step ? 'on' : ''}"></span>`).join('');
-  }
-
-  /* ----- Auto tour: plays on its own, loops, and gives way to the viewer ----- */
-  let tourOn = true, tourIdx = 0, tourTimer = null, resumeTimer = null, stageSeen = false, playing = null;
-  function renderTourBtn() { const b = $('#tour-btn'); if (b) b.textContent = tourOn ? L({ en: '❚❚ Pause tour', ar: '❚❚ إيقاف الجولة' }) : L({ en: '▶ Auto tour', ar: '▶ جولة تلقائية' }); const l = $('#ex-hud .live'); if (l) l.classList.toggle('off', !tourOn); }
-  function playNext() {
-    clearTimeout(tourTimer); if (!ex || !tourOn || !stageSeen) return;
-    const scn = TOUR[tourIdx % TOUR.length]; tourIdx++;
-    playScenario(scn);
-  }
-  function playScenario(scn) { playing = scn; hudStart(scn); ex.scenarios[scn](); }
-  function onDone() { playing = null; if (tourOn) { clearTimeout(tourTimer); tourTimer = setTimeout(playNext, 900); } }
-  function userTook() {
-    if (!ex) return;
-    if (tourOn) { tourOn = false; clearTimeout(tourTimer); renderTourBtn(); }
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { if (stageSeen) { tourOn = true; renderTourBtn(); if (!playing) playNext(); } }, 20000);
+    const s = $('#hv-st'); if (!s) return;
+    const v = hudVals; s.textContent = fmt(v.station) + ' L'; $('#hv-tk').textContent = fmt(v.tanker) + ' L'; $('#hv-sp').textContent = v.speed + ' km/h';
+    $('#hv-va').textContent = v.station && v.tanker ? (Math.abs(v.station - v.tanker) / v.station * 100).toFixed(2) + '%' : '—';
   }
   function startExplorer() {
     if (ex || !window.THREE) return;
-    ex = MScene.explorer($('#ex-canvas'), $('#ex-pins'), PARTS, { pick, alert: showAlert, done: onDone, user: userTook });
-    $$('#ex-filter button').forEach(b => b.addEventListener('click', () => {
-      userTook(); $$('#ex-filter button').forEach(x => x.classList.toggle('on', x === b)); exGroup = b.dataset.g; ex.filter(exGroup);
-    }));
-    $$('[data-scn]').forEach(b => b.addEventListener('click', () => { userTook(); const s = b.dataset.scn; if (s === 'reset') { playing = null; hudStart(null); ex.scenarios.reset(); } else playScenario(s); }));
-    $$('[data-watch]').forEach(b => b.addEventListener('click', () => { $('#explore').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => { userTook(); playScenario(b.dataset.watch); }, 700); }));
-    $('#tour-btn').addEventListener('click', () => {
-      clearTimeout(resumeTimer);
-      if (tourOn) { tourOn = false; clearTimeout(tourTimer); } else { tourOn = true; if (!playing) playNext(); }
-      renderTourBtn();
+    ex = MScene.explorer($('#ex-canvas'), $('#ex-pins'), PARTS, {
+      pick, alert: showAlert,
+      run: (name, i) => { running = name; runStep = i || 0; renderRunUI(); },
+      hud: v => { hudVals = v; paintHud(); },
     });
-    renderTourBtn(); renderHud();
-    new IntersectionObserver(es => {
-      const seen = es[0].intersectionRatio >= .35;
-      if (seen === stageSeen) return; stageSeen = seen;
-      if (seen) { if (tourOn) tourTimer = setTimeout(playNext, 500); }
-      else { clearTimeout(tourTimer); if (playing) { tourIdx = Math.max(0, tourIdx - 1); playing = null; ex.stop(); } }
-    }, { threshold: [0, .35, .6] }).observe($('.ex-stage'));
+    $$('#ex-filter button').forEach(b => b.addEventListener('click', () => { $$('#ex-filter button').forEach(x => x.classList.toggle('on', x === b)); exGroup = b.dataset.g; ex.filter(exGroup); }));
+    $$('#ex-strat button[data-s]').forEach(b => b.addEventListener('click', () => { strategy = b.dataset.s; ex.setInstalled(strategy === 'all' ? null : PARTS.filter(installed).map(p => p.id)); renderExplorer(); }));
+    $$('[data-play]').forEach(b => b.addEventListener('click', () => ex.play(b.dataset.play)));
+    $('#flow-toggle').addEventListener('click', () => { ex.setFlow(!ex.flow); renderRunUI(); });
+    $('#ex-reset').addEventListener('click', () => { picked = null; $$('#ex-filter button').forEach(x => x.classList.toggle('on', x.dataset.g === 'all')); ex.filter('all'); ex.reset(); renderExplorer(); });
+    $$('[data-watch]').forEach(b => b.addEventListener('click', () => { $('#explore').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => ex.play(b.dataset.watch), 800); }));
+    renderRunUI();
   }
 
   /* ================= Data flow ================= */
@@ -420,14 +384,17 @@
     if (CONFIG.contactPhone) $('#cta-mail').href = `tel:${CONFIG.contactPhone.replace(/\s/g, '')}`;
   }
 
-  function renderAll() { renderExplorer(); renderHud(); renderTourBtn();renderFlow(); renderDash(); renderCost(); renderContact(); updateChip(lastFill); }
+  function renderAll() { renderExplorer(); renderFlow(); renderDash(); renderCost(); renderContact(); updateChip(chipState, chipK); }
 
   /* ================= Hero chip, counters, reveals, nav ================= */
-  let lastFill = 0;
-  function updateChip(f) {
-    lastFill = f; const el = $('#hero-chip'); if (!el) return;
-    const pct = Math.round(f * 100), litres = fmt(Math.round(f * 15000));
-    el.textContent = f >= 1 ? L({ en: 'TNK-07 · 15,000 L · sealed', ar: 'TNK-07 · 15,000 لتر · مختوم' }) : (lang === 'ar' ? `TNK-07 · تعبئة · ${pct}% · ${litres} لتر` : `TNK-07 · Filling · ${pct}% · ${litres} L`);
+  // The hero tanker runs its trip on a loop; the chip shows what it is doing right now
+  let chipState = 'fill', chipK = 0, chipText = '';
+  const STATE = { fill: { en: 'Filling', ar: 'تعبئة' }, road: { en: 'En route', ar: 'في الطريق' }, drop: { en: 'Discharging', ar: 'تفريغ' }, idle: { en: 'Idle', ar: 'متوقف' } };
+  function updateChip(s, k) {
+    chipState = s; chipK = k; const el = $('#hero-chip'); if (!el) return;
+    let t = `TNK-07 · ${L(STATE[s])}`;
+    if (s === 'fill' || s === 'drop') t += ` · ${fmt(Math.round((k || 0) * 15000))} ${lang === 'ar' ? 'لتر' : 'L'}`;
+    if (t !== chipText) { chipText = t; el.textContent = t; }
   }
   function reveals() {
     const io = new IntersectionObserver(es => es.forEach(e => {
