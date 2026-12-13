@@ -1,4 +1,4 @@
-/* Mijdaf proposal: procedural 3D world for the hero and the system explorer (Three.js r128). */
+/* Mijdaf Al Arabia proposal: procedural 3D world for the hero and the system explorer (Three.js r128). */
 (function () {
   const C = { sand: 0xD9BC8C, sand2: 0xCDAE7C, road: 0x4A4F5A, line: 0xF1E7D0, steel: 0xC9D2DE, steelDark: 0x7D8797,
     navy: 0x13306B, orange: 0xEE6A22, white: 0xF4F6FA, glass: 0x22324F, water: 0x3FB6F0, green: 0x37D38D, red: 0xFF5A4D, concrete: 0xB9B4AA, glow: 0x5FE3D4 };
@@ -10,18 +10,17 @@
   const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const STATION_X = -14.85, SITE_X = 12.2;
 
-  /* ---- Tank side livery: Arabic and English "drinking water", the M Arabia logo and the fleet number ----
+  /* ---- Tank side livery: "potable water" in Arabic and English, and the fleet number ----
      Drawn once on a canvas and wrapped round the tank. The canvas is rotated because the cylinder's
      texture runs around the tank (u) and along it (v). */
-  const LIVERY = { w: 2048, h: 620, tex: {}, logo: null, ready: false };
+  const LIVERY = { w: 2048, h: 620, tex: {}, ready: false };
   function drawLivery(ctx, frontRight) {
     const W = LIVERY.w, H = LIVERY.h;
     ctx.clearRect(-W, -W, 3 * W, 3 * W);
     // navy stripe and orange pin-line along the lower edge of the panel
     ctx.fillStyle = '#13306B'; ctx.fillRect(0, H - 78, W, 34);
     ctx.fillStyle = '#EE6A22'; ctx.fillRect(0, H - 96, W, 9);
-    const textX = frontRight ? W * .62 : W * .38, logoX = frontRight ? 70 : W - 70 - 560;
-    if (LIVERY.logo) ctx.drawImage(LIVERY.logo, logoX, 150, 560, 176);
+    const textX = W / 2;
     ctx.textAlign = 'center'; ctx.fillStyle = '#0B1D40';
     ctx.font = '800 190px Cairo, "Segoe UI", Arial, sans-serif'; ctx.direction = 'rtl';
     ctx.fillText('مياه صالحة للشرب', textX, 300);
@@ -43,18 +42,23 @@
     LIVERY.tex[side] = { tex, paint }; paint();
     if (!LIVERY.ready) {
       LIVERY.ready = true;
-      const img = new Image(); img.onload = () => { LIVERY.logo = img; Object.values(LIVERY.tex).forEach(t => t.paint()); }; img.src = '/proposal/logo-navy.png';
       if (document.fonts) Promise.all(['800 190px Cairo', '700 84px Montserrat', '600 50px "IBM Plex Mono"'].map(f => document.fonts.load(f))).then(() => Object.values(LIVERY.tex).forEach(t => t.paint())).catch(() => { });
     }
     return tex;
   }
-  // Flat decal for the cab doors: the M Arabia logo on white
+  // Flat decal for the cab doors: "potable water" in Arabic and English
   let doorTex = null;
   function doorTexture() {
     if (doorTex) return doorTex;
     const c = document.createElement('canvas'); c.width = 512; c.height = 200; const ctx = c.getContext('2d');
     doorTex = new THREE.CanvasTexture(c); doorTex.encoding = THREE.sRGBEncoding;
-    const img = new Image(); img.onload = () => { ctx.clearRect(0, 0, 512, 200); ctx.drawImage(img, 16, 20, 480, 151); doorTex.needsUpdate = true; }; img.src = '/proposal/logo-navy.png';
+    const paint = () => {
+      ctx.clearRect(0, 0, 512, 200); ctx.textAlign = 'center'; ctx.fillStyle = '#0B1D40';
+      ctx.direction = 'rtl'; ctx.font = '800 60px Cairo, "Segoe UI", Arial, sans-serif'; ctx.fillText('مياه صالحة للشرب', 256, 88);
+      ctx.direction = 'ltr'; ctx.fillStyle = '#13306B'; ctx.font = '700 40px Montserrat, "Segoe UI", Arial, sans-serif'; ctx.fillText('POTABLE WATER', 256, 156);
+      doorTex.needsUpdate = true;
+    };
+    paint(); if (document.fonts) document.fonts.ready.then(paint).catch(() => { });
     return doorTex;
   }
 
@@ -161,7 +165,6 @@
     for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) add(site, box(.25, 3, .25, mat(C.steelDark)), x, 1.5, -5 + z);
     add(site, cyl(2.1, 2.1, 2.6, mat(0xF1F3F7, { roughness: .5 })), 0, 4.3, -5);
     add(site, cyl(2.12, 2.12, .3, mat(C.navy)), 0, 5.3, -5);
-    add(site, box(.3, .3, .3, mat(C.orange)), 0, 5.75, -5);
     add(site, box(6, 3.4, 5, mat(0xEDE4D3)), 3.5, 1.7, 4.2);
     add(site, box(6.2, .3, 5.2, mat(C.navy)), 3.5, 3.5, 4.2);
     const fenceMat = new THREE.MeshBasicMaterial({ color: C.water, transparent: true, opacity: .35, side: THREE.DoubleSide });
@@ -202,19 +205,20 @@
       w.hose.position.copy(mid); w.hose.scale.set(1, a.distanceTo(hoseB), 1); w.hose.quaternion.setFromUnitVectors(UP, hoseB.clone().sub(a).normalize());
     }
     w.stream.scale.y = .85 + Math.sin(now / 50) * .08;
-    const sp = w.st.localToWorld(V(0, 6, -1)), tp = w.tanker.localToWorld(V(3.6, 3.3, 0)), xp = w.site.localToWorld(V(0, 5.8, -5));
+    const sp = w.st.localToWorld(V(0, 6, -1)), tp = w.tanker.localToWorld(V(3.6, 3.3, 0)), xp = w.site.localToWorld(V(3.5, 3.7, 4.2));
     setLink(w.links[0], w.plat.position, sp); setLink(w.links[1], w.plat.position, tp); setLink(w.links[2], w.plat.position, xp);
     return [sp, tp, xp];
   }
   function roll(w, from, to) { const d = from.distanceTo(to); w.tanker.userData.wheels.forEach(wh => wh.rotation.z -= d / .55); }
 
   /* ---------------- Hero: a slow cinematic orbit around a tanker that runs its trip on a loop ---------------- */
-  function hero(canvas, onState) {
+  function hero(canvas, onState, opts = {}) {
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .1, 400);
     const r = renderer(canvas, true), w = buildWorld(scene, { shadows: true });
     const offset = () => {
       const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || !H) return;
-      if (W > 820) cam.setViewOffset(W, H, (document.documentElement.dir === 'rtl' ? 1 : -1) * W * .2, -H * .04, W, H);
+      if (opts.centred) cam.clearViewOffset();
+      else if (W > 820) cam.setViewOffset(W, H, (document.documentElement.dir === 'rtl' ? 1 : -1) * W * .2, -H * .04, W, H);
       else cam.setViewOffset(W, H, 0, -H * .18, W, H);
     };
     new ResizeObserver(() => { fit(r, cam, canvas); offset(); }).observe(canvas); fit(r, cam, canvas); offset();
@@ -247,6 +251,66 @@
       cam.position.set(tg.x + Math.cos(a) * R, 6.5 + Math.sin(a * .7) * 1.5, tg.z + Math.sin(a) * R); cam.lookAt(tg);
       r.render(scene, cam);
     })(last);
+  }
+
+  /* ---------------- Film: one trip told chapter by chapter, from the client's order to the receipt ----------------
+     Every chapter sets the world from scratch at its start, so the viewer can jump to any chapter or scrub. */
+  function film(canvas, hooks) {
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .1, 400);
+    const r = renderer(canvas, true), w = buildWorld(scene, { shadows: true });
+    new ResizeObserver(() => fit(r, cam, canvas)).observe(canvas); fit(r, cam, canvas);
+    let visible = false; whenVisible(canvas, v => visible = v);
+    const T = () => w.tanker.position, at = (x, y, z) => V(x, y, z);
+    const chase = (dx, dy, dz, ty = 2.4) => () => ({ pos: T().clone().add(V(dx, dy, dz)), tgt: V(T().x + 1, ty, T().z) });
+    const still = (pos, tgt) => () => ({ pos, tgt });
+    const orbit = (c, R, h, a0, a1) => p => { const a = a0 + (a1 - a0) * p; return { pos: V(c.x + Math.cos(a) * R, h, c.z + Math.sin(a) * R), tgt: c }; };
+    const rd = { station: 0, level: 0, outlet: 0, speed: 0 };
+    const drive = (x0, x1, top) => p => { const prev = T().clone(); T().x = x0 + (x1 - x0) * ease(p); roll(w, prev, T()); rd.speed = Math.round(Math.sin(p * Math.PI) * top); };
+    const base = () => {
+      T().set(STATION_X, 0, 0); w.tanker.rotation.y = 0; w.barrier.rotation.x = 0; w.stream.visible = false; w.hose.visible = false;
+      w.fenceMat.color.set(C.water); w.fenceMat.opacity = .35; Object.assign(rd, { station: 0, level: 0, outlet: 0, speed: 0 });
+    };
+    const CH = [
+      { id: 'order', d: 7, set: () => { T().x = -52; goal = .3; }, cam: orbit(at(17, 3, -1), 24, 12, .35, .8) },
+      { id: 'dispatch', d: 6, set: () => { goal = .3; }, u: drive(-52, -30, 60), cam: chase(9, 6, 15) },
+      { id: 'gate', d: 6, set: () => { goal = .3; }, u: drive(-30, STATION_X, 30), cam: still(at(-5, 6.5, 13), at(-14, 2.6, 0)) },
+      { id: 'fill', d: 11, set: () => { goal = .3; w.stream.visible = true; }, u: p => { rd.station = rd.level = 18 * p; if (p >= 1) w.stream.visible = false; }, cam: orbit(at(-14.5, 3.4, 0), 16, 9, 1.1, 1.6) },
+      { id: 'road', d: 11, set: () => { goal = .3; rd.station = rd.level = 18; w.barrier.rotation.x = -Math.PI / 2.2; }, u: drive(STATION_X, SITE_X, 55), cam: chase(5, 6, 15) },
+      { id: 'arrive', d: 6, set: () => { goal = .3; rd.station = rd.level = 18; T().x = SITE_X; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; }, cam: still(at(28, 10, 15), at(15, 2.6, -1.5)) },
+      { id: 'drop', d: 11, set: () => { goal = 1; rd.station = 18; T().x = SITE_X; w.hose.visible = true; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; }, u: p => { rd.outlet = 17.99 * p; rd.level = 18 * (1 - p); if (p >= 1) w.hose.visible = false; }, cam: orbit(at(15, 3, -2.5), 13, 7, .55, 1.0) },
+      { id: 'receipt', d: 8, set: () => { goal = 1; Object.assign(rd, { station: 18, level: 0, outlet: 17.99 }); T().x = SITE_X; }, cam: p => ({ pos: V(14 - 4 * p, 18 + 8 * p, 30 + 4 * p), tgt: V(4, 6, -2) }) },
+    ];
+    const starts = []; let total = 0; for (const c of CH) { starts.push(total); total += c.d; }
+    let t = 0, ci = -1, playing = true, snap = true, goal = .3, last = performance.now();
+    function enter(i) { ci = i; base(); CH[i].set(); snap = true; hooks.chapter && hooks.chapter(i); }
+    function seek(sec) {
+      t = ((sec % total) + total) % total; const i = starts.findLastIndex ? starts.findLastIndex(s => s <= t) : starts.filter(s => s <= t).length - 1;
+      // replay the chapter from its start so its state is right
+      enter(i); const c = CH[i]; c.u && c.u(Math.min(1, (t - starts[i]) / c.d));
+    }
+    seek(0);
+    (function frame(now) {
+      requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!visible) return;
+      if (playing) {
+        t += dt; if (t >= total) { t = 0; enter(0); }
+        let i = ci; while (i < CH.length - 1 && t >= starts[i + 1]) i++;
+        if (i !== ci) enter(i);
+        const c = CH[ci]; c.u && c.u(Math.min(1, (t - starts[ci]) / c.d));
+        if (!c.u || !c.id.match(/dispatch|gate|road/)) rd.speed = 0;
+      }
+      const c = CH[ci], p = Math.min(1, (t - starts[ci]) / c.d), s = c.cam(p);
+      if (snap) { cam.position.copy(s.pos); cam.userData.tgt = s.tgt.clone(); snap = false; }
+      else { const k = 1 - Math.exp(-dt * 2.2); cam.position.lerp(s.pos, k); cam.userData.tgt.lerp(s.tgt, k); }
+      cam.lookAt(cam.userData.tgt);
+      tickWorld(w, now, dt, goal);
+      hooks.tick && hooks.tick({ t, total, chapter: ci, p, readings: rd, playing });
+      r.render(scene, cam);
+    })(last);
+    return {
+      play() { playing = true; }, pause() { playing = false; }, toggle() { playing = !playing; return playing; },
+      get playing() { return playing; }, seek, chapter: i => seek(starts[(i + CH.length) % CH.length] + .001),
+      get index() { return ci; }, total, starts, count: CH.length,
+    };
   }
 
   /* ---------------- Explorer ---------------- */
@@ -293,16 +357,16 @@
       trip: [
         { d: 3.2, on: () => { follow = 'chase'; w.tanker.position.set(-44, 0, 0); pulse(['geofence']); }, u: drive(-44, 0, STATION_X, 0) },
         { d: 2.4, on: () => { follow = null; flyTo(V(-3, 11, 17), V(-14, 3, 0), 1.2); st.speed = 0; pulse(['anpr', 'rfid', 'tag', 'driverid']); } },
-        { d: 5, on: () => { w.stream.visible = true; pulse(['meter', 'valve', 'seat', 'panel']); }, u: p => { st.station = Math.round(15000 * p); }, off: () => { w.stream.visible = false; } },
-        { d: 6.5, on: () => { w.barrier.rotation.x = -Math.PI / 2.2; follow = 'chase'; pulse(['gps', 'radar', 'tds', 'hatch', 'gw4g']); }, u: drive(STATION_X, 0, SITE_X, 0) },
+        { d: 5, on: () => { w.stream.visible = true; pulse(['meter', 'valve', 'seat', 'panel']); }, u: p => { st.station = Math.round(18000 * p); }, off: () => { w.stream.visible = false; } },
+        { d: 6.5, on: () => { w.barrier.rotation.x = -Math.PI / 2.2; follow = 'chase'; pulse(['gps', 'radar', 'outsens', 'gw4g']); }, u: drive(STATION_X, 0, SITE_X, 0) },
         { d: 2.2, on: () => { follow = null; st.speed = 0; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; flyTo(V(27, 10, 14), V(15, 2.6, -1.5), 1.2); pulse(['geofence', 'lock', 'receipt']); } },
-        { d: 5, on: () => { w.hose.visible = true; siteGoal = 1; pulse(['dn80', 'lock', 'nbiot']); }, u: p => { st.tanker = Math.round(14994 * p); }, off: () => { w.hose.visible = false; } },
+        { d: 5, on: () => { w.hose.visible = true; siteGoal = 1; pulse(['dn80', 'outsens', 'geofence']); }, u: p => { st.tanker = Math.round(17990 * p); }, off: () => { w.hose.visible = false; } },
         { d: 3, on: () => { flyTo(V(14, 24, 32), V(3, 6, -2), 1.5); pulse(['platform', 'receipt']); } },
       ],
       theft: [
-        { d: 3.4, on: () => { st.station = 15000; follow = 'chase'; w.barrier.rotation.x = -Math.PI / 2.2; pulse(['gps']); }, u: drive(STATION_X, 0, 0, 0) },
+        { d: 3.4, on: () => { st.station = 18000; follow = 'chase'; w.barrier.rotation.x = -Math.PI / 2.2; pulse(['gps']); }, u: drive(STATION_X, 0, 0, 0) },
         { d: 3, on: () => { pulse(['gps', 'geofence']); }, u: p => { const prev = w.tanker.position.clone(); w.tanker.position.set(5 * ease(p), 0, 11 * ease(p)); w.tanker.rotation.y = -.6 * ease(p); roll(w, prev, w.tanker.position); st.speed = Math.round(Math.sin(p * Math.PI) * 30); } },
-        { d: 2.4, on: () => { st.speed = 0; follow = null; flyTo(V(14, 9, 22), V(4.5, 2, 10), 1); flash = true; pulse(['lock', 'dn80']); hooks.alert('theft'); } },
+        { d: 2.4, on: () => { st.speed = 0; follow = null; flyTo(V(14, 9, 22), V(4.5, 2, 10), 1); flash = true; pulse(['outsens', 'dn80', 'gps']); hooks.alert('theft'); } },
         { d: 3.2, on: () => { pulse(['platform']); flyTo(V(16, 20, 30), V(3, 7, 3), 1.4); } },
       ],
       leak: [
@@ -356,5 +420,5 @@
     return { focus, filter, play, stop, reset, setFlow, setInstalled, get flow() { return flowOn; } };
   }
 
-  window.MScene = { hero, explorer };
+  window.MScene = { hero, explorer, film };
 })();

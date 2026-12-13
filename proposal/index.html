@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Mijdaf Al Arabia · Water Tanker Custody System</title>
-<link rel="icon" type="image/png" href="/proposal/favicon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 2.5C12 2.5 5 10.2 5 14.6a7 7 0 0 0 14 0C19 10.2 12 2.5 12 2.5z%22 fill=%22%233FB6F0%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -16,7 +16,7 @@
 <!-- ================= Password gate ================= -->
 <div class="gate" id="gate">
   <div class="gate-card">
-    <img class="gate-logo" src="/proposal/logo-light.png" alt="Mijdaf Al Arabia">
+    <span class="wordmark gate-logo"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C12 2.5 5 10.2 5 14.6a7 7 0 0 0 14 0C19 10.2 12 2.5 12 2.5z" fill="currentColor"/><path d="M9 15.2a3.2 3.2 0 0 0 3 3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".75"/></svg><span data-ar="مياه صالحة للشرب">Potable Water</span></span>
     <h1 data-ar="نظام حوكمة <em>نقل المياه</em> بالصهاريج">Water tanker <em>custody</em> system</h1>
     <p data-ar="عرض تفاعلي من مجداف العربية. أدخل كلمة المرور المرسلة إليك.">An interactive proposal by Mijdaf Al Arabia. Enter the password we sent you.</p>
     <form id="gate-form" autocomplete="off">
@@ -32,7 +32,7 @@
 <!-- ================= Top bar ================= -->
 <header class="top" id="topbar">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="/proposal/logo-light.png" alt="Mijdaf Al Arabia"></a>
+    <a class="brand" href="#top"><span class="wordmark "><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C12 2.5 5 10.2 5 14.6a7 7 0 0 0 14 0C19 10.2 12 2.5 12 2.5z" fill="currentColor"/><path d="M9 15.2a3.2 3.2 0 0 0 3 3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".75"/></svg><span data-ar="مياه صالحة للشرب">Potable Water</span></span></a>
     <nav id="nav">
       <a href="#idea" data-ar="الفكرة">Idea</a>
       <a href="#explore" data-ar="استكشف">Explore</a>
@@ -59,7 +59,7 @@
   <div class="wrap">
     <div class="kicker" data-ar="حوكمة نقل المياه · مجداف العربية">Water tanker custody · Mijdaf Al Arabia</div>
     <h1 data-ar="كل لتر،<br><span class=accent>مُثبت من المصدر إلى الخزان.</span>">Every litre,<br><span class="accent">proven from tap to tank.</span></h1>
-    <p class="sub" data-ar="نظام واحد يتحقق من الصهريج، ويقيس التعبئة، ويتتبع الرحلة، ولا يفرغ المياه إلا في خزان العميل. ثلاثة عدادات يجب أن تتطابق في كل رحلة، باللغتين العربية والإنجليزية، ومستضاف داخل المملكة.">One system that checks the truck, meters the fill, tracks the trip and releases water only at the client’s tank. Three meters must agree on every trip. Live in Arabic and English, hosted in the Kingdom.</p>
+    <p class="sub" data-ar="نظام واحد يتحقق من الصهريج، ويقيس التعبئة، ويتتبع الرحلة، ويثبت أن المياه فُرّغت في خزان العميل. ثلاثة عدادات يجب أن تتطابق في كل رحلة، باللغتين العربية والإنجليزية، ومستضاف داخل المملكة.">One system that checks the truck, meters the fill, tracks the trip and proves the water was emptied at the client’s tank. Three meters must agree on every trip. Live in Arabic and English, hosted in the Kingdom.</p>
     <div class="ctas">
       <a class="btn btn-signal" href="#explore"><span data-ar="استكشف النظام">Explore the system</span><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn btn-ghost" href="#plan" data-ar="اطّلع على الخطة">See the plan</a>
@@ -74,6 +74,23 @@
   <div class="scroll-cue" data-ar="مرّر للأسفل">Scroll</div>
 </section>
 
+<!-- ================= Film: video only ================= -->
+<section class="film" id="film" aria-label="The trip, from the client's order to the receipt">
+  <canvas id="film-canvas" aria-hidden="true"></canvas>
+  <div class="film-cap"><span class="n num" id="film-n">1 / 8</span><h3 id="film-title"></h3><p id="film-text"></p></div>
+  <div class="film-app"><div class="hd"><span data-ar="تطبيق العميل">Client app</span><span class="num" id="film-clock">06:00</span></div><div class="bd" id="film-app"></div></div>
+  <div class="film-meters" id="film-meters"></div>
+  <div class="film-ctl">
+    <button id="film-prev" aria-label="Previous chapter">⏮</button>
+    <button id="film-play" class="big" aria-label="Play or pause">❚❚</button>
+    <button id="film-next" aria-label="Next chapter">⏭</button>
+    <button id="film-restart" aria-label="Restart">↺</button>
+    <div class="film-track" id="film-track"></div>
+    <span class="num time" id="film-time">0:00 / 1:06</span>
+    <button id="film-fs" aria-label="Full screen">⛶</button>
+  </div>
+</section>
+
 <!-- ================= The idea ================= -->
 <section class="sec" id="idea">
   <div class="wrap">
@@ -82,10 +99,10 @@
       <p class="lede" data-ar="لا يُعتمد على جهاز واحد. محطة التعبئة وخزان الصهريج وصمام التفريغ يقيس كل منها المياه بشكل مستقل، ولا تُغلق الرحلة إلا إذا تطابقت القراءات. أي فرق يظهر فورًا مع الصهريج والسائق والوقت والمكان.">No single device is trusted on its own. The station, the tanker’s tank and its outlet each measure the water independently, and the trip only closes when they agree. Any gap shows up at once, with the truck, driver, time and place.</p>
     </div>
     <div class="chain reveal" id="chain">
-      <div class="card"><div class="step"><span>01</span><span data-ar="المحطة">STATION</span></div><div><span class="val num" data-count="15000">0</span><span class="unit">L</span></div><h3 data-ar="تمت التعبئة">Loaded</h3><p data-ar="عداد كهرومغناطيسي DN100 يقيس التعبئة، والصمام يتوقف عند الكمية المطلوبة بالضبط بعد التحقق من اللوحة والبطاقة.">DN100 electromagnetic meter; the valve stops at the exact quantity after plate and tag are matched.</p><div class="bar"><i></i></div></div>
-      <div class="card"><div class="step"><span>02</span><span data-ar="الطريق">ROAD</span></div><div><span class="val num" data-count="15000">0</span><span class="unit">L</span></div><h3 data-ar="تم النقل">Carried</h3><p data-ar="حساس رادار لمستوى الخزان، وحساس للفتحة العلوية، وGPS مباشر. أي انخفاض في المستوى أثناء الطريق يُسجَّل.">Radar tank-level probe, hatch seal and live GPS. Any drop in level on the road is recorded.</p><div class="bar"><i></i></div></div>
-      <div class="card"><div class="step"><span>03</span><span data-ar="الموقع">SITE</span></div><div><span class="val num" data-count="15000">0</span><span class="unit">L</span></div><h3 data-ar="تم التسليم">Delivered</h3><p data-ar="عداد التفريغ DN80 يعدّ كل لتر، ولا يُفتح الصمام إلا داخل النطاق الجغرافي للعميل.">DN80 outlet meter counts every litre; the outlet only opens inside the client’s geofence.</p><div class="bar"><i></i></div></div>
-      <div class="card receipt"><div class="step"><span>04</span><span data-ar="الإيصال">RECEIPT</span></div><div><span class="val num">✓</span></div><h3 data-ar="تمت المطابقة">Reconciled</h3><p data-ar="تطابقت العدادات الثلاثة ضمن الحد المسموح، فيصل إلى العميل إيصال رقمي بالكمية والوقت والجودة وحالة الختم.">All three agree within tolerance, so the client gets a digital receipt with quantity, time, quality and seal status.</p></div>
+      <div class="card"><div class="step"><span>01</span><span data-ar="المحطة">STATION</span></div><div><span class="val num" data-count="18">0</span><span class="unit">m³</span></div><h3 data-ar="تمت التعبئة">Loaded</h3><p data-ar="عداد كهرومغناطيسي DN100 يقيس التعبئة، والصمام يتوقف عند الكمية المطلوبة بالضبط بعد التحقق من اللوحة والبطاقة.">DN100 electromagnetic meter; the valve stops at the exact quantity after plate and tag are matched.</p><div class="bar"><i></i></div></div>
+      <div class="card"><div class="step"><span>02</span><span data-ar="الطريق">ROAD</span></div><div><span class="val num" data-count="18">0</span><span class="unit">m³</span></div><h3 data-ar="تم النقل">Carried</h3><p data-ar="حساس رادار لمستوى الخزان وGPS مباشر. أي انخفاض في المستوى أثناء الطريق يُسجَّل.">Radar tank-level probe and live GPS. Any drop in level on the road is recorded.</p><div class="bar"><i></i></div></div>
+      <div class="card"><div class="step"><span>03</span><span data-ar="الموقع">SITE</span></div><div><span class="val num" data-count="18">0</span><span class="unit">m³</span></div><h3 data-ar="تم التسليم">Delivered</h3><p data-ar="عداد التفريغ DN80 يعدّ كل لتر، ويثبت GPS أن التفريغ تم داخل النطاق الجغرافي للعميل.">DN80 outlet meter counts every litre, and GPS proves it was emptied inside the client’s geofence.</p><div class="bar"><i></i></div></div>
+      <div class="card receipt"><div class="step"><span>04</span><span data-ar="الإيصال">RECEIPT</span></div><div><span class="val num">✓</span></div><h3 data-ar="تمت المطابقة">Reconciled</h3><p data-ar="تطابقت القراءات الثلاث ضمن الحد المسموح، فيصل إلى العميل إيصال رقمي بالكمية والوقت والمكان.">All three agree within tolerance, so the client gets a digital receipt with quantity, time and place.</p></div>
     </div>
     <div class="trip reveal"><span data-ar="سجل رحلة واحد">One trip record</span><b>T-2041</b><b>TNK-07</b><span data-ar="السائق 114">Driver 114</span><span data-ar="المحطة أ ← الموقع 2">Station A → Site 2</span><span class="num">05:42 → 06:31</span><span class="tag ok" data-ar="الفرق 0.4% · مقبول">variance 0.4% · within tolerance</span></div>
   </div>
@@ -115,8 +132,7 @@
           <span class="lbl" data-ar="القياس عند">Measure at</span>
           <button data-s="station" data-ar="المحطة فقط">Filling station only</button>
           <button data-s="tanker" data-ar="على كل صهريج">On each tanker</button>
-          <button data-s="site" data-ar="عند خزان العميل">At the receiving tank</button>
-          <button class="on" data-s="all" data-ar="الثلاثة معًا ★">All three ★</button>
+          <button class="on" data-s="all" data-ar="المحطة والصهريج ★">Station and tanker ★</button>
         </div>
       </div>
       <div class="ex-alert" id="ex-alert"></div>
@@ -149,18 +165,17 @@
         <h3 data-ar="الهوية والتعبئة">Identity and filling</h3>
         <div class="card alert"><h4 data-ar="لوحة أو بطاقة منسوخة">Copied plate or tag</h4><p data-ar="يجب أن تتطابق اللوحة والبطاقة مع الطلب.">Plate and tag must both match the order.</p><div class="row"><span class="tag soft">ANPR + RFID</span><span class="tag" data-ar="الصمام يبقى مغلقًا">valve stays locked</span></div></div>
         <div class="card alert"><h4 data-ar="تدفق والمحطة مغلقة">Flow while the station is closed</h4><p data-ar="عداد المحطة يسجل تدفقًا دون أي صهريج: تسرب أو تعبئة غير مسجلة.">The station meter shows a flow with no tanker in the bay: a leak or an unlogged fill.</p><div class="row"><span class="tag soft" data-ar="عداد المحطة">station meter</span><span class="tag" data-ar="تنبيه ليلي">night alert</span><button class="watch" data-watch="leak" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
-        <div class="card alert cv"><h4 data-ar="فيضان أو انسكاب">Overflow or spill</h4><p data-ar="الكاميرا ترصد الماء المنسكب على أرض المنصة.">The bay camera sees water on the slab.</p><div class="row"><span class="tag water" data-ar="رؤية حاسوبية">computer vision</span><span class="tag" data-ar="إغلاق الصمام وصورة">valve closes, photo saved</span></div></div>
-        <div class="card alert cv"><h4 data-ar="تسرب من الخرطوم">Hose or coupling leak</h4><p data-ar="رش مرئي، أو عدم تطابق التدفق مع المستوى.">A visible spray, or flow that doesn’t match level rise.</p><div class="row"><span class="tag water" data-ar="رؤية + عدادات">vision + meters</span><span class="tag" data-ar="إيقاف التعبئة">fill paused</span></div></div>
+        <div class="card alert cv"><h4 data-ar="فيضان أو انسكاب">Overflow or spill</h4><p data-ar="الكاميرا ترصد الماء المنسكب على أرض المنصة.">The bay camera sees water on the slab.</p><div class="row"><span class="tag water" data-ar="رؤية حاسوبية · اختياري">computer vision · optional</span><span class="tag" data-ar="إغلاق الصمام وصورة">valve closes, photo saved</span></div></div>
+        <div class="card alert cv"><h4 data-ar="تسرب من الخرطوم">Hose or coupling leak</h4><p data-ar="رش مرئي، أو عدم تطابق التدفق مع المستوى.">A visible spray, or flow that doesn’t match level rise.</p><div class="row"><span class="tag water" data-ar="رؤية + عدادات · اختياري">vision + meters · optional</span><span class="tag" data-ar="إيقاف التعبئة">fill paused</span></div></div>
       </div>
       <div class="alert-col">
         <h3 data-ar="الطريق">On the road</h3>
-        <div class="card alert"><h4 data-ar="فتح الفتحة في الطريق">Hatch opened on the road</h4><p data-ar="مفتاح الفتحة مع انخفاض المستوى.">Hatch switch plus a level drop.</p><div class="row"><span class="tag soft" data-ar="حساس + رادار">sensor + radar</span><span class="tag" data-ar="إنذار وتعليق الحمولة">alarm, load held</span></div></div>
-        <div class="card alert"><h4 data-ar="إضافة مياه آبار">Topping up with well water</h4><p data-ar="قراءة الملوحة الذائبة تقفز فجأة.">The dissolved-solids reading jumps.</p><div class="row"><span class="tag soft">TDS</span><span class="tag" data-ar="المخرج يبقى مغلقًا">outlet stays locked</span></div></div>
+        <div class="card alert"><h4 data-ar="انخفاض المستوى في الطريق">Water lost on the road</h4><p data-ar="مستوى الخزان ينخفض والصهريج بعيد عن أي موقع.">The tank level drops while the tanker is away from any site.</p><div class="row"><span class="tag soft" data-ar="رادار + GPS">radar + GPS</span><span class="tag" data-ar="إنذار وتعليق الحمولة">alarm, load held</span></div></div>
         <div class="card alert"><h4 data-ar="خروج عن المسار أو توقف طويل">Off route or long stop</h4><p data-ar="الصهريج يغادر الممر المخطط.">The tanker leaves its planned corridor.</p><div class="row"><span class="tag soft">GPS</span><span class="tag" data-ar="إشعار للمكتب">office notified</span></div></div>
       </div>
       <div class="alert-col">
         <h3 data-ar="التسليم والأجهزة">Delivery and devices</h3>
-        <div class="card alert"><h4 data-ar="تفريغ خارج الموقع">Unloading somewhere else</h4><p data-ar="لا يُفتح المخرج إلا داخل النطاق الجغرافي.">The outlet opens only inside the geofence.</p><div class="row"><span class="tag soft" data-ar="GPS + قفل المخرج">GPS + outlet lock</span><span class="tag" data-ar="لا يمكن التفريغ">water can’t be released</span><button class="watch" data-watch="theft" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
+        <div class="card alert"><h4 data-ar="تفريغ خارج الموقع">Unloading somewhere else</h4><p data-ar="حساس المخرج يُبلغ عن أي فتح خارج النطاق الجغرافي.">The outlet sensor reports any opening outside the geofence.</p><div class="row"><span class="tag soft" data-ar="GPS + حساس المخرج">GPS + outlet sensor</span><span class="tag" data-ar="إنذار فوري">instant alarm</span><button class="watch" data-watch="theft" data-ar="شاهده ثلاثي الأبعاد ←">Watch in 3D →</button></div></div>
         <div class="card alert"><h4 data-ar="فرق بين العدادات">Meters disagree</h4><p data-ar="الفرق يتجاوز الحد المتفق عليه.">The gap exceeds the agreed tolerance.</p><div class="row"><span class="tag soft" data-ar="3 عدادات">3 meters</span><span class="tag" data-ar="الرحلة معلّمة">trip flagged</span></div></div>
         <div class="card alert"><h4 data-ar="عبث بجهاز">Device tampering</h4><p data-ar="قطع كابل أو فتح غطاء أو فصل الطاقة.">Cable cut, cover opened or power removed.</p><div class="row"><span class="tag soft" data-ar="كل الأجهزة">all devices</span><span class="tag hot" data-ar="تنبيه فوري">instant alert</span></div></div>
       </div>
@@ -194,7 +209,7 @@
       <p class="lede" data-ar="لوحة تحكم ثنائية اللغة للمكتب، وتطبيقات للعميل والسائق. الوحدات الثماني أدناه هي نطاق المرحلة التجريبية. الشاشات تعرض بيانات تجريبية.">A bilingual dashboard for the office, plus apps for clients and drivers. The eight modules below are the pilot scope. Screens show sample data.</p>
     </div>
     <div class="app reveal">
-      <div class="app-top"><div class="dots"><i></i><i></i><i></i></div><span class="url">ops.mijdaf.sa / <span id="app-crumb">Live overview</span></span><span class="clock num" id="clock">06:31</span></div>
+      <div class="app-top"><div class="dots"><i></i><i></i><i></i></div><span class="url">ops.mijdafalarabia.sa / <span id="app-crumb">Live overview</span></span><span class="clock num" id="clock">06:31</span></div>
       <div class="app-body">
         <div class="app-nav" id="app-nav"></div>
         <div class="app-main" id="app-main"></div>
@@ -216,10 +231,10 @@
           <div class="bar"><span>06:12</span><span>● 4G</span></div>
           <div class="ttl" data-ar="طلبك في الطريق">Your water is on the way</div>
           <div class="body">
-            <div class="mapmini"><svg viewBox="0 0 300 150"><path d="M20 120 C 90 110, 120 40, 200 50 S 270 30, 285 25" stroke="#9FB2CF" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M20 120 C 90 110, 120 40, 165 47" stroke="#EE6A22" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="165" cy="47" r="9" fill="#13306B" stroke="#fff" stroke-width="3"/><circle cx="285" cy="25" r="7" fill="#37D38D" stroke="#fff" stroke-width="3"/></svg></div>
+            <div class="mapmini" id="ph-map"></div>
             <div class="scard"><small data-ar="الوصول المتوقع">Arriving in</small><b class="num" id="ph-eta">19 min</b><div class="prog" style="margin-top:8px"><i id="ph-prog" style="width:62%"></i></div></div>
             <div class="scard"><small data-ar="الصهريج والسائق">Tanker and driver</small><b>TNK-07 · M. Al-Harbi</b></div>
-            <div class="scard"><small data-ar="جودة المياه">Water quality</small><b style="color:#1E9E63" data-ar="آمنة · مختومة">Safe · sealed</b></div>
+            <div class="scard"><small data-ar="طلبك">Your order</small><b class="num" data-ar="18 م³ · مياه صالحة للشرب">18 m³ · potable water</b></div>
             <div class="sbtn" data-ar="خزاني جاهز">My tank is ready</div>
           </div>
         </div></div>
@@ -230,9 +245,9 @@
           <div class="bar"><span>05:40</span><span style="color:#C2510F" data-ar="● دون اتصال">● offline</span></div>
           <div class="ttl" data-ar="مهام اليوم">Today’s jobs</div>
           <div class="body">
-            <div class="scard" style="border-color:#EE6A22"><small>T-2041 · <span data-ar="الموقع 2">Site 2</span></small><b class="num">15,000 L</b><small data-ar="الخطوة التالية: اتجه إلى المسار 2 في المحطة أ">Next: go to Bay 2, Station A</small></div>
+            <div class="scard" style="border-color:#EE6A22"><small>T-2041 · <span data-ar="الموقع 2">Site 2</span></small><b class="num" data-ar="18 م³">18 m³</b><small data-ar="الخطوة التالية: اتجه إلى المسار 2 في المحطة أ">Next: go to Bay 2, Station A</small></div>
             <div class="scard"><small data-ar="البوابة">Gate</small><b style="color:#1E9E63" data-ar="✓ تم التحقق من اللوحة والبطاقة">✓ Plate and tag matched</b></div>
-            <div class="scard"><small data-ar="التعبئة">Filling</small><b class="num" id="ph-fill">9,420 / 15,000 L</b><div class="prog" style="margin-top:8px"><i id="ph-fillbar" style="width:63%"></i></div></div>
+            <div class="scard"><small data-ar="التعبئة">Filling</small><b class="num" id="ph-fill">11.3 / 18 m³</b><div class="prog" style="margin-top:8px"><i id="ph-fillbar" style="width:63%"></i></div></div>
             <div class="scard"><small>T-2046 · <span data-ar="الموقع 1">Site 1</span></small><b class="num">07:30</b></div>
             <div class="sbtn navy" data-ar="ستتم المزامنة عند عودة الإشارة">Will sync when signal returns</div>
           </div>
@@ -244,8 +259,8 @@
           <div class="bar"><span>05:58</span><span>● 5G</span></div>
           <div class="ttl" data-ar="العمليات">Operations</div>
           <div class="body">
-            <div class="push" id="ph-push"><small data-ar="⚠ حرج · 05:58">⚠ Critical · 05:58</small><b data-ar="فتح الفتحة في الطريق · TNK-09">Hatch opened on the road · TNK-09</b></div>
-            <div class="scard"><small data-ar="الإجراء">Action</small><b data-ar="الحمولة معلّقة. أوقف الإنذار، أو أفرج، أو ارفض.">Load held. Silence, release or reject.</b></div>
+            <div class="push" id="ph-push"><small data-ar="⚠ حرج · 05:58">⚠ Critical · 05:58</small><b data-ar="توقف خارج المسار · TNK-09">Stopped off route · TNK-09</b></div>
+            <div class="scard"><small data-ar="الإجراء">Action</small><b data-ar="الحمولة معلّقة. اتصل بالسائق، أو أفرج، أو ارفض.">Load held. Call the driver, release or reject.</b></div>
             <div class="scard"><small data-ar="اليوم">Today</small><b class="num">642.7 m³ · 99.6%</b><small data-ar="نسبة تطابق العدادات">meter agreement</small></div>
             <div class="scard"><small data-ar="الأسطول">Fleet</small><b class="num">4 / 5</b><small data-ar="صهاريج نشطة">tankers active</small></div>
             <div class="sbtn navy" data-ar="افتح الرحلة">Open the trip</div>
@@ -344,7 +359,7 @@
 
 <footer>
   <div class="wrap">
-    <img src="/proposal/logo-light.png" alt="Mijdaf Al Arabia">
+    <span class="wordmark foot"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C12 2.5 5 10.2 5 14.6a7 7 0 0 0 14 0C19 10.2 12 2.5 12 2.5z" fill="currentColor"/><path d="M9 15.2a3.2 3.2 0 0 0 3 3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".75"/></svg><span data-ar="مياه صالحة للشرب">Potable Water</span></span>
     <span data-ar="© 2026 مجداف العربية للمقاولات العامة. الشاشات والأرقام في هذه الصفحة بيانات تجريبية ما لم يُذكر غير ذلك.">© 2026 Mijdaf Al Arabia General Contracting. Screens and readings on this page are sample data unless stated.</span>
   </div>
 </footer>
