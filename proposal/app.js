@@ -246,7 +246,7 @@
   /* ================= Self-running sections ================= */
   function liveSections() {
     // Dashboard cycles through its views until someone clicks a module
-    const dashSeen = onScreen($('.app'), .25), cycle = ['overview', 'recon', 'alerts', 'filling', 'telemetry'];
+    const dashSeen = onScreen($('.app'), .25), cycle = ['overview', 'orders', 'driver', 'filling', 'telemetry', 'recon', 'alerts', 'reports'];
     setInterval(() => { if (dashAuto && dashSeen()) { mod = cycle[(cycle.indexOf(mod) + 1) % cycle.length]; renderDash(); } }, 6500);
     // Phones: arrival countdown, filling counter and a recurring alert
     const phSeen = onScreen($('#phones') || $('.phones'), .2), t0 = performance.now();
@@ -376,13 +376,13 @@
   /* ================= Dashboard ================= */
   const MODULES = [
     { id: 'overview', n: 1, t: { en: 'Live overview', ar: 'نظرة مباشرة' } },
-    { id: 'orders', n: 2, t: { en: 'Client app and orders', ar: 'تطبيق العميل والطلبات' }, d: { en: 'Arabic and English ordering, live tracking, tank-ready confirmation, digital receipts and ratings.', ar: 'طلب بالعربية والإنجليزية، وتتبع مباشر، وتأكيد جاهزية الخزان، وإيصالات رقمية وتقييم.' } },
-    { id: 'driver', n: 3, t: { en: 'Driver app', ar: 'تطبيق السائق' }, d: { en: 'Assigned loads, driver identity, step-by-step instructions, geofenced delivery and an offline event queue.', ar: 'الحمولات المسندة، وهوية السائق، وتعليمات خطوة بخطوة، وتسليم ضمن النطاق، وقائمة أحداث تعمل دون اتصال.' } },
-    { id: 'filling', n: 4, t: { en: 'Filling and batch orders', ar: 'التعبئة وأوامر الدفعات' }, d: { en: 'ANPR, RFID and onboard identity checks, authorised quotas, valve interlocks and batch-fill records.', ar: 'التحقق بالكاميرا والبطاقة والهوية، والحصص المصرح بها، وأقفال الصمامات، وسجلات التعبئة.' } },
-    { id: 'telemetry', n: 5, t: { en: 'Tanker telemetry', ar: 'بيانات الصهاريج' }, d: { en: 'GPS, tank level, outlet-valve status and discharge events for every tanker.', ar: 'الموقع ومستوى الخزان وحالة صمام المخرج وأحداث التفريغ لكل صهريج.' } },
+    { id: 'orders', n: 2, t: { en: 'Client app and orders', ar: 'تطبيق العميل والطلبات' }, d: { en: 'orders from the client app', ar: 'طلبات من تطبيق العميل' } },
+    { id: 'driver', n: 3, t: { en: 'Driver app', ar: 'تطبيق السائق' }, d: { en: 'works offline', ar: 'يعمل دون اتصال' } },
+    { id: 'filling', n: 4, t: { en: 'Filling and batch orders', ar: 'التعبئة وأوامر الدفعات' }, d: { en: 'Station A · live', ar: 'المحطة أ · مباشر' } },
+    { id: 'telemetry', n: 5, t: { en: 'Tanker telemetry', ar: 'بيانات الصهاريج' }, d: { en: 'GPS, level and outlet', ar: 'الموقع والمستوى والمخرج' } },
     { id: 'recon', n: 6, t: { en: 'Reconciliation', ar: 'المطابقة' } },
     { id: 'alerts', n: 7, t: { en: 'Alerts and actions', ar: 'التنبيهات والإجراءات' } },
-    { id: 'reports', n: 8, t: { en: 'Reports, ERP and audit', ar: 'التقارير والربط والتدقيق' }, d: { en: 'Daily and monthly reports, electronic delivery notes, exports, one ERP connection and a full audit trail.', ar: 'تقارير يومية وشهرية، وإشعارات تسليم إلكترونية، وتصدير، وربط مع نظام ERP، وسجل تدقيق كامل.' } },
+    { id: 'reports', n: 8, t: { en: 'Reports, ERP and audit', ar: 'التقارير والربط والتدقيق' }, d: { en: 'exports and audit trail', ar: 'التصدير وسجل التدقيق' } },
   ];
   let dashAuto = true;
   let mod = 'overview', live ={ flow: 182.4, today: 642.7, agree: 99.6 };
@@ -390,6 +390,81 @@
     ['TNK-03', '108', 'r', { en: 'En route', ar: 'في الطريق' }, '12.0'], ['TNK-05', '121', 'f', { en: 'Filling', ar: 'تعبئة' }, '7.4'],
     ['TNK-07', '114', 'd', { en: 'Delivering', ar: 'تسليم' }, '18.0'], ['TNK-09', '131', 'h', { en: 'Held · off route', ar: 'معلّق · خارج المسار' }, '17.9'], ['TNK-12', '117', 'i', { en: 'Idle', ar: 'متوقف' }, '0.0'],
   ];
+  /* ---- Module screens (sample data) ---- */
+  const tile = (k, v, s, cls = '') => `<div class="tile ${cls}"><span>${L(k)}</span><b>${v}</b><small>${L(s)}</small></div>`;
+  const tbl = (heads, rows) => `<table class="mini"><tr>${heads.map(h => `<th>${L(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const st = (c, x) => `<span class="st ${c}">${L(x)}</span>`;
+  const okm = x => `<span class="okc">✓ ${L(x)}</span>`;
+  const bar = k => `<div class="mbar"><i style="width:${Math.round(k * 100)}%"></i></div>`;
+  const MODVIEW = {
+    orders: () => `<div class="tiles t4">
+        ${tile({ en: 'Orders today', ar: 'طلبات اليوم' }, '46', { en: '+8 vs yesterday', ar: '+8 عن أمس' })}
+        ${tile({ en: 'Scheduled', ar: 'مجدولة' }, '12', { en: 'next 24 h', ar: 'خلال 24 ساعة' })}
+        ${tile({ en: 'Avg. delivery time', ar: 'متوسط مدة التسليم' }, `38 ${L({ en: 'min', ar: 'د' })}`, { en: 'order to receipt', ar: 'من الطلب إلى الإيصال' })}
+        ${tile({ en: 'Client rating', ar: 'تقييم العملاء' }, '4.8 ★', { en: '212 ratings', ar: '212 تقييمًا' })}</div>
+      <div class="flowline">${[[{ en: 'Placed', ar: 'مُرسل' }, 3], [{ en: 'Assigned', ar: 'مُسند' }, 4], [{ en: 'Filling', ar: 'تعبئة' }, 2], [{ en: 'En route', ar: 'في الطريق' }, 5], [{ en: 'Tank ready', ar: 'الخزان جاهز' }, 1], [{ en: 'Delivered', ar: 'مُسلَّم' }, 31]].map(([k, n], i) => `<div class="${i === 3 ? 'on' : ''}"><b>${n}</b><span>${L(k)}</span></div>`).join('')}</div>
+      <div class="pane" style="margin-top:12px"><h4>${L({ en: 'Latest orders', ar: 'أحدث الطلبات' })}</h4>${tbl(
+        [{ en: 'Order', ar: 'الطلب' }, { en: 'Client site', ar: 'موقع العميل' }, { en: 'Volume', ar: 'الكمية' }, { en: 'Window', ar: 'الموعد' }, { en: 'Tanker', ar: 'الصهريج' }, { en: 'Status', ar: 'الحالة' }],
+        [['T-2047', L({ en: 'Al Malqa · Villa 14', ar: 'الملقا · فيلا 14' }), M3(18, 0), '06:00–07:00', 'TNK-07', st('r', { en: 'En route · 19 min', ar: 'في الطريق · 19 د' })],
+         ['T-2048', L({ en: 'Hittin · Compound B', ar: 'حطين · مجمع ب' }), M3(12, 0), '06:30–07:30', 'TNK-05', st('f', { en: 'Filling', ar: 'تعبئة' })],
+         ['T-2049', L({ en: 'Al Sahafa · School 31', ar: 'الصحافة · مدرسة 31' }), M3(18, 0), '07:00–08:00', 'TNK-03', st('i', { en: 'Awaiting tank-ready', ar: 'بانتظار جاهزية الخزان' })],
+         ['T-2046', L({ en: 'Al Olaya · Tower 7', ar: 'العليا · برج 7' }), M3(18, 0), '05:30–06:30', 'TNK-12', st('d', { en: 'Delivered · receipt sent', ar: 'سُلّم · أُرسل الإيصال' })],
+         ['T-2050', L({ en: 'Al Naseem · Mosque', ar: 'النسيم · مسجد' }), M3(12, 0), '08:00–09:00', '—', st('i', { en: 'Scheduled', ar: 'مجدول' })]])}</div>`,
+    driver: () => `<div class="tiles t4">
+        ${tile({ en: 'Drivers on shift', ar: 'سائقون في المناوبة' }, '5 / 6', { en: '1 on break', ar: '1 في استراحة' })}
+        ${tile({ en: 'Jobs done today', ar: 'مهام منجزة اليوم' }, '31', { en: 'all steps confirmed', ar: 'كل الخطوات مؤكدة' })}
+        ${tile({ en: 'Offline events queued', ar: 'أحداث محفوظة دون اتصال' }, '3', { en: 'sync when signal returns', ar: 'تُزامن عند عودة الإشارة' })}
+        ${tile({ en: 'Geofence breaches', ar: 'خروج عن النطاق' }, '0', { en: 'this week', ar: 'هذا الأسبوع' })}</div>
+      <div class="panes">
+        <div class="pane"><h4>${L({ en: 'Drivers now', ar: 'السائقون الآن' })}</h4>${tbl(
+          [{ en: 'Driver', ar: 'السائق' }, { en: 'Tanker · job', ar: 'الصهريج · المهمة' }, { en: 'Next step', ar: 'الخطوة التالية' }, { en: 'App', ar: 'التطبيق' }],
+          [[L({ en: 'M. Al-Harbi', ar: 'م. الحربي' }), 'TNK-07 · T-2047', L({ en: 'Drive to Al Malqa', ar: 'التوجه إلى الملقا' }), st('d', { en: 'online', ar: 'متصل' })],
+           [L({ en: 'S. Al-Qahtani', ar: 'س. القحطاني' }), 'TNK-05 · T-2048', L({ en: 'Filling at Bay 1', ar: 'تعبئة في المسار 1' }), st('d', { en: 'online', ar: 'متصل' })],
+           [L({ en: 'A. Al-Otaibi', ar: 'ع. العتيبي' }), 'TNK-03 · T-2049', L({ en: 'Wait for tank-ready', ar: 'انتظار جاهزية الخزان' }), st('r', { en: 'offline · 3 queued', ar: 'دون اتصال · 3 محفوظة' })],
+           [L({ en: 'F. Al-Dosari', ar: 'ف. الدوسري' }), 'TNK-12 · —', L({ en: 'Return to Station A', ar: 'العودة إلى المحطة أ' }), st('d', { en: 'online', ar: 'متصل' })]])}</div>
+        <div class="pane"><h4>${L({ en: 'TNK-07 · job checklist', ar: 'TNK-07 · قائمة المهمة' })}</h4><ul class="check">
+          ${[[1, { en: 'Driver ID confirmed', ar: 'تأكيد هوية السائق' }], [1, { en: 'Plate and tag matched at gate', ar: 'تطابق اللوحة والبطاقة عند البوابة' }], [1, { en: 'Filled 18.00 m³ · valve shut', ar: 'تعبئة 18.00 م³ · أُغلق الصمام' }], [2, { en: 'Drive to Al Malqa · 19 min', ar: 'التوجه إلى الملقا · 19 د' }], [0, { en: 'Client confirms tank ready', ar: 'تأكيد العميل جاهزية الخزان' }], [0, { en: 'Deliver inside geofence', ar: 'التسليم داخل النطاق' }], [0, { en: 'Receipt to client', ar: 'إرسال الإيصال للعميل' }]].map(([s, x]) => `<li class="s${s}">${L(x)}</li>`).join('')}</ul></div>
+      </div>`,
+    filling: () => `<div class="tiles t4">
+        ${tile({ en: 'Bays active', ar: 'المسارات العاملة' }, '2 / 2', { en: 'both interlocks OK', ar: 'كل الأقفال سليمة' })}
+        ${tile({ en: 'Filled today', ar: 'المعبأ اليوم' }, `512.4 ${L({ en: 'm³', ar: 'م³' })}`, { en: '29 batches', ar: '29 دفعة' })}
+        ${tile({ en: 'Queue', ar: 'الطابور' }, '3', { en: 'tankers waiting', ar: 'صهاريج تنتظر' })}
+        ${tile({ en: 'Stopped at gate', ar: 'أُوقف عند البوابة' }, '1', { en: 'tag mismatch · 04:10', ar: 'عدم تطابق البطاقة · 04:10' }, 'alarm')}</div>
+      <div class="panes even">
+        <div class="pane bay"><h4>${L({ en: 'Bay 1 · filling', ar: 'المسار 1 · تعبئة' })}</h4><div class="big num">7.4 <small>/ ${M3(12, 0)}</small></div>${bar(7.4 / 12)}
+          <div class="kv"><span>${L({ en: 'Tanker', ar: 'الصهريج' })}</span><b>TNK-05 · T-2048</b><span>${L({ en: 'Plate · tag', ar: 'اللوحة · البطاقة' })}</span><b>${okm({ en: 'matched', ar: 'مطابقة' })}</b><span>${L({ en: 'Valve sensors', ar: 'حساسات الصمام' })}</span><b>${okm({ en: 'open, confirmed', ar: 'مفتوح، مؤكد' })}</b><span>${L({ en: 'Chute seated', ar: 'تثبيت الأنبوب' })}</span><b>${okm({ en: 'yes (optional sensor)', ar: 'نعم (حساس اختياري)' })}</b></div></div>
+        <div class="pane bay"><h4>${L({ en: 'Bay 2 · ready', ar: 'المسار 2 · جاهز' })}</h4><div class="big num">0.0 <small>/ ${M3(18, 0)}</small></div>${bar(0)}
+          <div class="kv"><span>${L({ en: 'Next tanker', ar: 'الصهريج التالي' })}</span><b>TNK-09 · T-2051</b><span>${L({ en: 'Gate', ar: 'البوابة' })}</span><b>${L({ en: 'arriving · 3 min', ar: 'يصل خلال 3 د' })}</b><span>${L({ en: 'Valve sensors', ar: 'حساسات الصمام' })}</span><b>${okm({ en: 'shut, confirmed', ar: 'مغلق، مؤكد' })}</b></div></div>
+      </div>
+      <div class="pane" style="margin-top:12px"><h4>${L({ en: 'Batch log', ar: 'سجل الدفعات' })}</h4>${tbl(
+        [{ en: 'Batch', ar: 'الدفعة' }, { en: 'Bay', ar: 'المسار' }, { en: 'Tanker', ar: 'الصهريج' }, { en: 'Target', ar: 'المطلوب' }, { en: 'Loaded', ar: 'المعبأ' }, { en: 'Result', ar: 'النتيجة' }],
+        [['B-0612', '2', 'TNK-07', '18.00', '18.00', st('d', { en: 'Closed at target', ar: 'أُغلق عند الهدف' })], ['B-0611', '1', 'TNK-03', '12.00', '11.99', st('d', { en: 'Closed at target', ar: 'أُغلق عند الهدف' })]])}</div>`,
+    telemetry: () => `<div class="panes wide">
+        <div class="pane"><h4>${L({ en: 'Every tanker, last report', ar: 'كل صهريج، آخر قراءة' })}</h4>${tbl(
+          [{ en: 'Tanker', ar: 'الصهريج' }, { en: 'Position', ar: 'الموقع' }, { en: 'Speed', ar: 'السرعة' }, { en: 'Level', ar: 'المستوى' }, { en: 'Outlet', ar: 'المخرج' }, { en: 'Report', ar: 'القراءة' }],
+          [['TNK-07', L({ en: 'King Fahd Rd', ar: 'طريق الملك فهد' }), '54 km/h', '18.00', st('d', { en: 'shut', ar: 'مغلق' }), '8 s'],
+           ['TNK-05', L({ en: 'Station A · Bay 1', ar: 'المحطة أ · المسار 1' }), '0', '7.40', st('d', { en: 'shut', ar: 'مغلق' }), '4 s'],
+           ['TNK-03', L({ en: 'Al Sahafa', ar: 'الصحافة' }), '0', '12.00', st('d', { en: 'shut', ar: 'مغلق' }), '2 min*'],
+           ['TNK-09', L({ en: 'Northern Ring Rd', ar: 'الدائري الشمالي' }), '0', '17.90', st('h', { en: 'held · off route', ar: 'معلّق · خارج المسار' }), '6 s'],
+           ['TNK-12', L({ en: 'Al Olaya · site', ar: 'العليا · الموقع' }), '0', '0.00', st('f', { en: 'open in geofence', ar: 'مفتوح داخل النطاق' }), '5 s']])}
+          <p class="note2">${L({ en: '* offline; readings are held on the tanker and arrive when the signal returns.', ar: '* دون اتصال؛ القراءات محفوظة على الصهريج وتصل عند عودة الإشارة.' })}</p></div>
+        <div class="pane"><h4>${L({ en: 'TNK-07 · tank level today (m³)', ar: 'TNK-07 · مستوى الخزان اليوم (م³)' })}</h4>
+          <svg class="spark" viewBox="0 0 300 120"><g stroke="#213A6E" stroke-width="1">${[20, 50, 80].map(y => `<line x1="0" x2="300" y1="${y}" y2="${y}"/>`).join('')}</g>
+          <path d="M0 105 L20 105 L40 20 L80 20 L95 105 L120 105 L140 20 L190 20 L205 105 L225 105 L245 20 L300 20" fill="none" stroke="#3FB6F0" stroke-width="2.5"/>
+          <path d="M0 105 L20 105 L40 20 L80 20 L95 105 L120 105 L140 20 L190 20 L205 105 L225 105 L245 20 L300 20 L300 120 L0 120Z" fill="rgba(63,182,240,.12)"/>
+          ${[[40, { en: 'fill', ar: 'تعبئة' }], [95, { en: 'delivery', ar: 'تسليم' }], [205, { en: 'delivery', ar: 'تسليم' }]].map(([x, k]) => `<text x="${x}" y="116" fill="#7F93BA" font-size="9" text-anchor="middle">${L(k)}</text>`).join('')}</svg>
+          <ul class="evlog">${[['06:12', { en: 'Left Station A · 18.00 m³', ar: 'غادر المحطة أ · 18.00 م³' }], ['05:58', { en: 'Outlet shut after delivery', ar: 'أُغلق المخرج بعد التسليم' }], ['05:41', { en: 'Outlet opened inside Al Olaya geofence', ar: 'فُتح المخرج داخل نطاق العليا' }], ['05:20', { en: 'Level steady on the road', ar: 'المستوى ثابت في الطريق' }]].map(([tm, x]) => `<li><b class="num">${tm}</b>${L(x)}</li>`).join('')}</ul></div>
+      </div>`,
+    reports: () => `<div class="panes even">
+        <div class="pane"><h4>${L({ en: 'Reports', ar: 'التقارير' })}</h4><div class="rep">
+          ${[[{ en: 'Daily delivery report', ar: 'تقرير التسليم اليومي' }, { en: 'today · 46 trips', ar: 'اليوم · 46 رحلة' }, 'PDF · Excel'], [{ en: 'Monthly reconciliation', ar: 'المطابقة الشهرية' }, { en: 'November · 1,284 trips', ar: 'نوفمبر · 1,284 رحلة' }, 'PDF · Excel'], [{ en: 'Electronic delivery notes', ar: 'إشعارات التسليم الإلكترونية' }, { en: 'one per trip, signed', ar: 'لكل رحلة، موقّعة' }, 'PDF'], [{ en: 'Meter agreement by tanker', ar: 'تطابق العدادات لكل صهريج' }, { en: 'last 30 days', ar: 'آخر 30 يومًا' }, 'Excel · CSV'], [{ en: 'Alerts and actions', ar: 'التنبيهات والإجراءات' }, { en: 'last 7 days', ar: 'آخر 7 أيام' }, 'PDF']].map(([n, s, f]) => `<div><span><b>${L(n)}</b><small>${L(s)}</small></span><em>${f}</em></div>`).join('')}</div></div>
+        <div class="pane"><h4>${L({ en: 'ERP connection', ar: 'الربط مع نظام ERP' })}</h4>
+          <div class="kv"><span>${L({ en: 'System', ar: 'النظام' })}</span><b>SAP S/4HANA</b><span>${L({ en: 'Last sync', ar: 'آخر مزامنة' })}</span><b class="num">06:30</b><span>${L({ en: 'Posted today', ar: 'المرحّل اليوم' })}</span><b>${L({ en: '46 orders · 46 delivery notes', ar: '46 طلبًا · 46 إشعار تسليم' })}</b><span>${L({ en: 'Errors', ar: 'الأخطاء' })}</span><b>${okm({ en: 'none', ar: 'لا يوجد' })}</b><span>${L({ en: 'Other feeds', ar: 'ربط آخر' })}</span><b>WASL · SWA</b></div>
+          <h4 style="margin-top:16px">${L({ en: 'Audit trail', ar: 'سجل التدقيق' })}</h4>
+          <ul class="evlog">${[['06:31', { en: 'Receipt T-2046 sent · system', ar: 'إرسال إيصال T-2046 · النظام' }], ['06:02', { en: 'Load TNK-09 held · supervisor N. Al-Shehri', ar: 'تعليق حمولة TNK-09 · المشرف ن. الشهري' }], ['05:44', { en: 'Quota raised to 140 m³ · two-person approval', ar: 'رفع الحصة إلى 140 م³ · بموافقة شخصين' }], ['04:10', { en: 'Gate refused unknown tag · system', ar: 'رفض بطاقة غير معروفة · النظام' }]].map(([tm, x]) => `<li><b class="num">${tm}</b>${L(x)}</li>`).join('')}</ul></div>
+      </div>`,
+  };
+
   function renderDash() {
     const nav = $('#app-nav'), main = $('#app-main'); if (!nav) return;
     nav.innerHTML = MODULES.map(m => `<button class="${m.id === mod ? 'on' : ''}" data-m="${m.id}"><i>${m.n}</i>${L(m.t)}</button>`).join('')
@@ -433,6 +508,8 @@
       main.innerHTML = `<h3>${L(m.t)}<small>${L({ en: 'agents resolve the routine', ar: 'الوكلاء يعالجون الروتيني' })}</small></h3>
       <div class="pane"><table class="mini"><tr><th>${L({ en: 'Time', ar: 'الوقت' })}</th><th>${L({ en: 'Event', ar: 'الحدث' })}</th><th>${L({ en: 'What happened', ar: 'ما حدث' })}</th></tr>
       ${al.map(a => `<tr><td>${a[1]}</td><td><span class="st ${a[0]}">${L(a[2])}</span></td><td>${L(a[3])}</td></tr>`).join('')}</table></div>`;
+    } else if (MODVIEW[mod]) {
+      main.innerHTML = `<h3>${L(m.t)}<small>${L(m.d)}</small></h3>` + MODVIEW[mod]();
     } else {
       main.innerHTML = `<h3>${L(m.t)}</h3><div class="mod"><span class="tag">${L({ en: 'Module', ar: 'وحدة' })} ${m.n}</span><p>${L(m.d)}</p></div>`;
     }
