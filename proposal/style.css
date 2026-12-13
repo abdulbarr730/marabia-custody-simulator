@@ -27,11 +27,7 @@ html[lang="ar"] .num { direction: ltr; unicode-bidi: isolate; }
   background: radial-gradient(1200px 700px at 70% 10%, #17346F 0%, transparent 60%), radial-gradient(900px 600px at 10% 90%, #3a1d0f 0%, transparent 55%), var(--night); }
 .gate[hidden] { display: none; }
 .gate-card { width: min(520px, 100%); }
-.wordmark { display: inline-flex; align-items: center; gap: 10px; font: 800 22px/1 var(--display); letter-spacing: -0.01em; color: var(--paper, #fff); white-space: nowrap; }
-html[lang="ar"] .wordmark { font-family: 'Cairo', sans-serif; letter-spacing: 0; }
-.wordmark .drop { width: 1.25em; height: 1.25em; color: var(--water, #3FB6F0); flex: none; }
-.wordmark.gate-logo { font-size: 34px; margin-bottom: 36px; }
-.wordmark.foot { font-size: 18px; }
+.gate-logo { height: 64px; width: auto; margin-bottom: 36px; }
 .gate h1 { font: 800 clamp(40px, 6vw, 60px)/1.02 var(--display); letter-spacing: -0.02em; }
 .gate h1 em { font-style: normal; color: var(--signal); }
 .gate p { color: var(--muted); margin: 18px 0 28px; font-size: 18px; }
@@ -73,7 +69,7 @@ html[lang="ar"] .lang-btn { font-family: var(--body); }
 .top .btn { height: 42px; padding: 0 18px; font-size: 14px; }
 .menu-btn { display: none; }
 @media (max-width: 1100px) { .top nav { display: none; } .top .tools { margin-inline-start: auto; } }
-@media (max-width: 640px) { .top .btn, .present-btn { display: none; } .brand .wordmark { font-size: 18px; } }
+@media (max-width: 640px) { .top .btn, .present-btn { display: none; } .brand img { height: 28px; } }
 
 /* ---------- Generic sections ---------- */
 .sec { padding: clamp(80px, 11vw, 150px) 0; position: relative; }
@@ -466,3 +462,8 @@ body.present .scroll-cue { display: none; }
 body.present .hud { display: flex; }
 .hud button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); }
 html[dir="rtl"] .hud .flip { transform: scaleX(-1); }
+
+/* Optional add-on alert card */
+.card.alert.opt { position: relative; background: linear-gradient(180deg, #F2F8FD, #fff); border: 1.5px dashed #7FC4EA; }
+.card.alert.opt h4::before { background: var(--water); }
+.opt-badge { position: absolute; top: -11px; inset-inline-end: 18px; padding: 3px 10px; border-radius: 999px; background: var(--water); color: #fff; font: 600 11px var(--data); letter-spacing: .04em; box-shadow: 0 4px 12px rgba(63, 182, 240, .35); }

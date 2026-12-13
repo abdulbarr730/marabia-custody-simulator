@@ -8,7 +8,7 @@
   const add = (parent, mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh; };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const STATION_X = -14.85, SITE_X = 12.2;
+  const STATION_X = -13.15, SITE_X = 12.2, GATE_X = -20.6, GATE_STOP = -29.3;
 
   /* ---- Tank side livery: "potable water" in Arabic and English, and the fleet number ----
      Drawn once on a canvas and wrapped round the tank. The canvas is rotated because the cylinder's
@@ -46,20 +46,17 @@
     }
     return tex;
   }
-  // Flat decal for the cab doors: "potable water" in Arabic and English
-  let doorTex = null;
-  function doorTexture() {
-    if (doorTex) return doorTex;
-    const c = document.createElement('canvas'); c.width = 512; c.height = 200; const ctx = c.getContext('2d');
-    doorTex = new THREE.CanvasTexture(c); doorTex.encoding = THREE.sRGBEncoding;
+  // Name board on the control centre
+  function signTexture() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 154; const ctx = c.getContext('2d');
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
     const paint = () => {
-      ctx.clearRect(0, 0, 512, 200); ctx.textAlign = 'center'; ctx.fillStyle = '#0B1D40';
-      ctx.direction = 'rtl'; ctx.font = '800 60px Cairo, "Segoe UI", Arial, sans-serif'; ctx.fillText('مياه صالحة للشرب', 256, 88);
-      ctx.direction = 'ltr'; ctx.fillStyle = '#13306B'; ctx.font = '700 40px Montserrat, "Segoe UI", Arial, sans-serif'; ctx.fillText('POTABLE WATER', 256, 156);
-      doorTex.needsUpdate = true;
+      ctx.clearRect(0, 0, 1024, 154); ctx.fillStyle = '#13306B'; ctx.fillRect(0, 0, 1024, 154); ctx.fillStyle = '#EE6A22'; ctx.fillRect(0, 140, 1024, 14);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '700 52px Montserrat, "Segoe UI", Arial, sans-serif'; ctx.fillText('CONTROL CENTRE', 300, 92);
+      ctx.direction = 'rtl'; ctx.font = '800 58px Cairo, "Segoe UI", Arial, sans-serif'; ctx.fillText('مركز التحكم', 780, 94); tex.needsUpdate = true;
     };
     paint(); if (document.fonts) document.fonts.ready.then(paint).catch(() => { });
-    return doorTex;
+    return tex;
   }
 
   function makeTanker(tint) {
@@ -81,7 +78,6 @@
     for (const z of [-1.27, 1.27]) add(cab, box(.9, .75, .05, glass), .35, 3.0, z);
     for (const z of [-1.4, 1.4]) { add(cab, box(.08, .55, .2, dark), .95, 3.05, z); }
     add(cab, box(1.6, .35, 2.3, white), -.2, 3.9, 0);
-    for (const z of [-1, 1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .47), new THREE.MeshStandardMaterial({ map: doorTexture(), transparent: true, roughness: .5 })); d.position.set(-.05, 2.2, z * 1.255); if (z < 0) d.rotation.y = Math.PI; cab.add(d); }
     // Oval tank with domed ends, livery on both sides
     const tank = new THREE.Group(); tank.position.set(-.95, 2.6, 0); tank.scale.set(1, .9, 1.04); g.add(tank);
     const R = 1.3, LEN = 6.2;
@@ -142,19 +138,23 @@
     add(st, box(.6, .6, 5.2, mat(C.steel, { metalness: .6 })), 0, 5.6, -1);
     add(st, box(.7, .7, .9, mat(C.steelDark, { metalness: .5 })), 0, 5.6, -2.2);
     add(st, cyl(.3, .3, .5, mat(C.orange)), 0, 5.6, -.6).rotation.x = Math.PI / 2;
-    add(st, cyl(.18, .18, 1.6, mat(C.steel, { metalness: .6 })), 0, 4.8, 0);
-    const stream = add(st, cyl(.13, .13, 1, mat(C.water, { transparent: true, opacity: .75, roughness: .1 })), -.85, 4.4, 0); stream.visible = false;
+    add(st, box(.26, .26, .26, mat(C.green, { emissive: C.green, emissiveIntensity: .3 })), .42, 5.85, -.6);
+    // Filling chute: orange, telescopic. It lowers into the tanker hatch and turns see-through while water runs.
+    const chuteMat = mat(C.orange, { transparent: true, opacity: 1, roughness: .45 });
+    const chute = add(st, cyl(.24, .24, 1, chuteMat, 24), 0, 5.25, 0);
+    add(st, cyl(.32, .32, .14, mat(C.orange)), 0, 5.62, 0);
+    const stream = add(st, cyl(.13, .13, 1, mat(C.water, { transparent: true, opacity: .8, roughness: .1 })), 0, 4.4, 0); stream.visible = false;
     const puddle = add(st, new THREE.Mesh(new THREE.CircleGeometry(1, 32), mat(C.water, { transparent: true, opacity: .6, roughness: .05 })), 0, .27, 0); puddle.rotation.x = -Math.PI / 2; puddle.scale.setScalar(.01); puddle.visible = false;
     const drip = add(st, cyl(.05, .05, 4.2, mat(C.water, { transparent: true, opacity: .7 })), 0, 2.2, 0); drip.visible = false;
     add(st, box(1.4, 2.6, .9, mat(C.white)), 3.2, 1.45, -4.6);
     add(st, box(1.42, .25, .92, mat(C.orange)), 3.2, 2.85, -4.6);
     add(st, box(.6, .25, .4, mat(C.navy)), 3.2, 3.1, -4.6);
-    add(st, cyl(.1, .1, 4.6, mat(C.steelDark)), 6, 2.3, -4.5);
-    add(st, box(.8, .4, .45, mat(C.white)), 6, 4.5, -4.2);
+    add(st, cyl(.1, .1, 4.6, mat(C.steelDark)), -7.5, 2.3, -4.5);
+    add(st, box(.8, .4, .45, mat(C.white)), -7.5, 4.5, -4.2);
     add(st, box(.5, .3, .35, mat(C.navy)), -4.5, 6.0, 3.9);
-    add(st, box(.35, .35, .2, mat(C.navy)), 4.5, 5.9, 0);
-    add(st, box(.5, 1.2, .5, mat(C.orange)), 5.6, .6, 3.4);
-    const barrier = new THREE.Group(); barrier.position.set(5.6, 1.15, 3.4); st.add(barrier);
+    add(st, box(.35, .35, .2, mat(C.navy)), -4.5, 5.9, 0);
+    add(st, box(.5, 1.2, .5, mat(C.orange)), -6.6, .6, 3.4);
+    const barrier = new THREE.Group(); barrier.position.set(-6.6, 1.15, 3.4); st.add(barrier);
     add(barrier, box(.16, .16, 5.2, mat(C.white)), 0, 0, -2.6);
     for (let i = 0; i < 4; i++) add(barrier, box(.18, .18, .5, mat(C.red)), 0, 0, -1 - i * 1.2);
     add(scene, cyl(2.6, 2.6, 5.2, mat(C.white, { roughness: .5 })), -22, 2.6, -6);
@@ -170,10 +170,38 @@
     const fenceMat = new THREE.MeshBasicMaterial({ color: C.water, transparent: true, opacity: .35, side: THREE.DoubleSide });
     const fence = new THREE.Mesh(new THREE.RingGeometry(8.6, 9, 64), fenceMat); fence.rotation.x = -Math.PI / 2; fence.position.set(17, .06, 0); scene.add(fence);
 
-    // Platform node in the sky
-    const plat = new THREE.Group(); plat.position.set(1.5, 12, -3); scene.add(plat);
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), mat(C.navy, { emissive: C.navy, emissiveIntensity: .6, metalness: .4, roughness: .3 })); plat.add(core);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .07, 8, 64), new THREE.MeshBasicMaterial({ color: C.orange })); ring.rotation.x = Math.PI / 2; plat.add(ring);
+    // Control centre: the office that hosts the platform, with the server beacon on the roof
+    const hq = new THREE.Group(); hq.position.set(4, 0, -17); scene.add(hq);
+    add(hq, box(12, .3, 8, mat(C.concrete, { roughness: .95 })), 0, .15, 0);
+    add(hq, box(10, 4.2, 6, mat(C.white, { roughness: .45 })), 0, 2.4, 0);
+    for (let i = 0; i < 6; i++) add(hq, box(1.15, 1.3, .06, mat(C.glass, { roughness: .1, metalness: .6 })), -4 + i * 1.6, 2.6, 3.02);
+    add(hq, box(10.2, .35, 6.2, mat(C.navy)), 0, 4.65, 0);
+    add(hq, box(2.4, 2.2, .06, mat(C.glass, { roughness: .1, metalness: .6 })), 0, 1.4, 3.03);
+    add(hq, box(3.2, 1.1, 2.2, mat(C.steelDark, { metalness: .4 })), -2.6, 5.4, -.8);
+    for (let i = 0; i < 3; i++) add(hq, box(.5, .9, 1.8, mat(0x2B2F38)), -3.4 + i * .8, 5.35, -.8);
+    add(hq, cyl(.08, .08, 3.4, mat(C.steelDark)), 3.6, 6.5, -1.6);
+    const dish = add(hq, new THREE.Mesh(new THREE.SphereGeometry(.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), mat(C.white, { side: THREE.DoubleSide })), 2.2, 5.6, 1.4); dish.rotation.x = Math.PI * .7;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, .9), new THREE.MeshStandardMaterial({ map: signTexture(), transparent: true, roughness: .5 })); sign.position.set(0, 3.7, 3.04); hq.add(sign);
+    const plat = new THREE.Group(); plat.position.set(4, 8.6, -17); scene.add(plat);
+    add(plat, cyl(.12, .12, 2.2, mat(C.steelDark)), 0, -1.4, 0);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(.9, 0), mat(C.navy, { emissive: C.navy, emissiveIntensity: .6, metalness: .4, roughness: .3 })); plat.add(core);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, .06, 8, 64), new THREE.MeshBasicMaterial({ color: C.orange })); ring.rotation.x = Math.PI / 2; plat.add(ring);
+
+    // Background: palms along the road, power poles, low houses and a distant town
+    const trunkM = mat(0x8A6A45, { roughness: 1 }), leafM = mat(0x4E8A3E, { roughness: .9 }), leafM2 = mat(0x3F7533, { roughness: .9 });
+    const palm = (x, z, s = 1) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+      add(g, cyl(.14, .24, 5, trunkM, 8), 0, 2.5, 0);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, l = add(g, box(2.4, .06, .5, i % 2 ? leafM : leafM2), Math.cos(a) * 1.05, 5, Math.sin(a) * 1.05); l.rotation.y = -a; l.rotation.z = -.35; }
+    };
+    for (const [x, z, s] of [[-40, 7, 1], [-34, -7.5, .9], [-2, 7.5, 1.1], [4, 7, .9], [-4, -7.5, 1], [30, 7, 1], [36, -7.5, .95], [44, 7.5, 1.1], [-48, -8, 1.05], [52, -7, .9], [26, 12, .9], [9, 13, 1]]) palm(x, z, s);
+    const poleM = mat(0x9A8F80);
+    for (let x = -66; x < 70; x += 16) { add(scene, cyl(.09, .12, 7, poleM, 8), x, 3.5, -4.4); add(scene, box(.12, .12, 1.4, poleM), x, 6.6, -4.4); }
+    const houseM = [mat(0xEDE4D3), mat(0xE4D6BD), mat(0xF2ECE0)], roofM = mat(0xC9B28E);
+    for (const [x, z, w, d, h] of [[34, 20, 6, 5, 3.2], [42, 22, 5, 6, 4], [50, 18, 7, 5, 3.4], [38, -24, 6, 6, 3.6], [47, -22, 5, 5, 3], [-36, 20, 6, 5, 3.4], [-44, 24, 5, 5, 4.2], [-58, -20, 7, 6, 3], [-28, -28, 6, 5, 3.2]]) {
+      add(scene, box(w, h, d, houseM[(x + z) & 1 ? 1 : 0]), x, h / 2, z); add(scene, box(w + .3, .3, d + .3, roofM), x, h + .15, z);
+    }
+    for (let i = 0; i < 16; i++) { const h = 6 + (i * 37 % 11) * 1.6; const b = box(6 + i % 3 * 2, h, 6, houseM[i % 3]); b.position.set(-75 + i * 10, h / 2, -62 - (i % 4) * 6); scene.add(b); }
     const linkMat = new THREE.LineDashedMaterial({ color: C.navy, dashSize: .6, gapSize: .4, transparent: true, opacity: .7 });
     const mkLink = () => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, 0)]), linkMat); scene.add(l); return l; };
     const links = [mkLink(), mkLink(), mkLink()];
@@ -183,7 +211,7 @@
     const siteWater = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 1, 32), mat(C.water, { transparent: true, opacity: .55, roughness: .1 }));
     siteWater.position.set(17, 3.2, -5); siteWater.scale.y = .4; scene.add(siteWater);
     const packets = []; for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), new THREE.MeshBasicMaterial({ color: i % 3 === 1 ? C.glow : C.orange })); p.visible = false; scene.add(p); packets.push(p); }
-    return { sky, hemi, sun, bayLight, st, site, plat, core, ring, links, tanker, stream, puddle, drip, barrier, fence, fenceMat, hose, siteWater, packets };
+    return { sky, hemi, sun, bayLight, st, site, plat, core, ring, links, tanker, stream, puddle, drip, barrier, fence, fenceMat, hose, siteWater, packets, chute, chuteMat, fill: false, chuteK: 0, gateK: 0 };
   }
 
   function setLink(line, a, b) { const p = line.geometry.attributes.position; p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, b.x, b.y, b.z); p.needsUpdate = true; line.computeLineDistances(); }
@@ -204,7 +232,17 @@
       const a = w.tanker.localToWorld(V(-4.35, 1.45, -.6)), mid = a.clone().add(hoseB).multiplyScalar(.5);
       w.hose.position.copy(mid); w.hose.scale.set(1, a.distanceTo(hoseB), 1); w.hose.quaternion.setFromUnitVectors(UP, hoseB.clone().sub(a).normalize());
     }
-    w.stream.scale.y = .85 + Math.sin(now / 50) * .08;
+    // Chute: lowers into the hatch when filling, see-through while water runs
+    const atBay = Math.abs(w.tanker.position.x - STATION_X) < .3;
+    w.chuteK += ((w.fill && atBay ? 1 : 0) - w.chuteK) * Math.min(1, dt * 3);
+    const len = .7 + 1.0 * w.chuteK; w.chute.scale.y = len; w.chute.position.y = 5.6 - len / 2;
+    w.chuteMat.opacity = 1 - .45 * w.chuteK; w.chuteMat.depthWrite = w.chuteK < .5;
+    w.stream.visible = w.fill && w.chuteK > .85;
+    const sl = 5.6 - 3.95 - .1; w.stream.scale.set(1, sl * (.94 + Math.sin(now / 50) * .04), 1); w.stream.position.y = 5.55 - sl / 2;
+    w.tanker.userData.hatch.rotation.z = atBay ? w.chuteK * 1.9 : 0;
+    // Gate: opens while the tanker drives through it, stays down otherwise
+    const x = w.tanker.position.x, through = x + 4.8 > GATE_X - 3 && x - 4.6 < GATE_X + 1.2;
+    w.gateK += ((through ? 1 : 0) - w.gateK) * Math.min(1, dt * 5); w.barrier.rotation.x = -Math.PI / 2.2 * w.gateK;
     const sp = w.st.localToWorld(V(0, 6, -1)), tp = w.tanker.localToWorld(V(3.6, 3.3, 0)), xp = w.site.localToWorld(V(3.5, 3.7, 4.2));
     setLink(w.links[0], w.plat.position, sp); setLink(w.links[1], w.plat.position, tp); setLink(w.links[2], w.plat.position, xp);
     return [sp, tp, xp];
@@ -241,7 +279,7 @@
       const ph = P[i]; t += dt; const k = Math.min(1, t / ph.d);
       const prev = w.tanker.position.clone();
       if (ph.s === 'road') { w.tanker.position.x = ph.from + (ph.to - ph.from) * ease(k); roll(w, prev, w.tanker.position); }
-      w.stream.visible = ph.s === 'fill';
+      w.fill = ph.s === 'fill';
       w.hose.visible = ph.s === 'drop'; if (ph.s === 'drop') siteGoal = Math.min(1, .35 + .65 * k); else if (i === 0) siteGoal = .35;
       if (onState) onState(ph.s, ph.s === 'fill' ? k : ph.s === 'drop' ? 1 - k : null);
       if (k >= 1) { i = (i + 1) % P.length; t = 0; }
@@ -267,18 +305,18 @@
     const rd = { station: 0, level: 0, outlet: 0, speed: 0 };
     const drive = (x0, x1, top) => p => { const prev = T().clone(); T().x = x0 + (x1 - x0) * ease(p); roll(w, prev, T()); rd.speed = Math.round(Math.sin(p * Math.PI) * top); };
     const base = () => {
-      T().set(STATION_X, 0, 0); w.tanker.rotation.y = 0; w.barrier.rotation.x = 0; w.stream.visible = false; w.hose.visible = false;
+      T().set(STATION_X, 0, 0); w.tanker.rotation.y = 0; w.fill = false; w.hose.visible = false;
       w.fenceMat.color.set(C.water); w.fenceMat.opacity = .35; Object.assign(rd, { station: 0, level: 0, outlet: 0, speed: 0 });
     };
     const CH = [
       { id: 'order', d: 7, set: () => { T().x = -52; goal = .3; }, cam: orbit(at(17, 3, -1), 24, 12, .35, .8) },
-      { id: 'dispatch', d: 6, set: () => { goal = .3; }, u: drive(-52, -30, 60), cam: chase(9, 6, 15) },
-      { id: 'gate', d: 6, set: () => { goal = .3; }, u: drive(-30, STATION_X, 30), cam: still(at(-5, 6.5, 13), at(-14, 2.6, 0)) },
-      { id: 'fill', d: 11, set: () => { goal = .3; w.stream.visible = true; }, u: p => { rd.station = rd.level = 18 * p; if (p >= 1) w.stream.visible = false; }, cam: orbit(at(-14.5, 3.4, 0), 16, 9, 1.1, 1.6) },
-      { id: 'road', d: 11, set: () => { goal = .3; rd.station = rd.level = 18; w.barrier.rotation.x = -Math.PI / 2.2; }, u: drive(STATION_X, SITE_X, 55), cam: chase(5, 6, 15) },
+      { id: 'dispatch', d: 6, set: () => { goal = .3; }, u: drive(-52, GATE_STOP, 60), cam: chase(9, 6, 15) },
+      { id: 'gate', d: 8, set: () => { goal = .3; T().x = GATE_STOP; }, u: p => { if (p < .45) { T().x = GATE_STOP; rd.speed = 0; } else drive(GATE_STOP, STATION_X, 18)((p - .45) / .55); }, cam: p => p < .45 ? { pos: V(-22, 7.5, 17), tgt: V(-24, 2.4, 0) } : { pos: V(-20, 8, 17), tgt: V(-15, 2.8, 0) } },
+      { id: 'fill', d: 11, set: () => { goal = .3; w.fill = true; }, u: p => { rd.station = rd.level = 18 * p; if (p >= 1) w.fill = false; }, cam: orbit(at(-14, 4.2, 0), 13, 6.2, 1.15, 1.55) },
+      { id: 'road', d: 11, set: () => { goal = .3; rd.station = rd.level = 18; }, u: drive(STATION_X, SITE_X, 55), cam: chase(5, 6, 15) },
       { id: 'arrive', d: 6, set: () => { goal = .3; rd.station = rd.level = 18; T().x = SITE_X; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; }, cam: still(at(28, 10, 15), at(15, 2.6, -1.5)) },
       { id: 'drop', d: 11, set: () => { goal = 1; rd.station = 18; T().x = SITE_X; w.hose.visible = true; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; }, u: p => { rd.outlet = 17.99 * p; rd.level = 18 * (1 - p); if (p >= 1) w.hose.visible = false; }, cam: orbit(at(15, 3, -2.5), 13, 7, .55, 1.0) },
-      { id: 'receipt', d: 8, set: () => { goal = 1; Object.assign(rd, { station: 18, level: 0, outlet: 17.99 }); T().x = SITE_X; }, cam: p => ({ pos: V(14 - 4 * p, 18 + 8 * p, 30 + 4 * p), tgt: V(4, 6, -2) }) },
+      { id: 'receipt', d: 8, set: () => { goal = 1; Object.assign(rd, { station: 18, level: 0, outlet: 17.99 }); T().x = SITE_X; }, cam: p => ({ pos: V(26 - 6 * p, 14 + 6 * p, 22 + 6 * p), tgt: V(5, 4, -9) }) },
     ];
     const starts = []; let total = 0; for (const c of CH) { starts.push(total); total += c.d; }
     let t = 0, ci = -1, playing = true, snap = true, goal = .3, last = performance.now();
@@ -336,7 +374,7 @@
       flyTo(a.clone().add(V(.55, .55, 1).normalize().multiplyScalar(dist)), a);
       pins.forEach((b, i) => b.classList.toggle('on', parts[i].id === id));
     }
-    const VIEWS = { all: HOME, station: { pos: V(-3, 14, 20), tgt: V(-14, 3, 0) }, tanker: { pos: V(-6, 8, 12), tgt: V(-14.5, 2.4, 0) }, site: { pos: V(26, 14, 22), tgt: V(18, 2.5, -1) }, platform: { pos: V(14, 18, 22), tgt: V(1.5, 10, -3) } };
+    const VIEWS = { all: HOME, station: { pos: V(-3, 14, 20), tgt: V(-14, 3, 0) }, tanker: { pos: V(-6, 8, 12), tgt: V(-14.5, 2.4, 0) }, site: { pos: V(26, 14, 22), tgt: V(18, 2.5, -1) }, platform: { pos: V(20, 13, 4), tgt: V(4, 4, -17) } };
     function filter(g) { pins.forEach((b, i) => b.classList.toggle('hid', g !== 'all' && parts[i].group !== g)); const v = VIEWS[g] || HOME; flyTo(v.pos, v.tgt); }
     function setInstalled(ids) { pins.forEach((b, i) => b.classList.toggle('dim', !!ids && !ids.includes(parts[i].id))); }
 
@@ -348,23 +386,23 @@
     const drive = (x0, z0, x1, z1) => p => { const prev = w.tanker.position.clone(); const e = ease(p); w.tanker.position.set(x0 + (x1 - x0) * e, 0, z0 + (z1 - z0) * e); roll(w, prev, w.tanker.position); st.speed = Math.round(Math.sin(p * Math.PI) * 55); };
 
     function resetWorld() {
-      w.tanker.position.set(STATION_X, 0, 0); w.tanker.rotation.y = 0; w.tanker.userData.hatch.rotation.z = 0; w.barrier.rotation.x = 0;
-      w.stream.visible = false; w.hose.visible = false; w.puddle.visible = false; w.drip.visible = false; w.puddle.scale.setScalar(.01);
+      w.tanker.position.set(STATION_X, 0, 0); w.tanker.rotation.y = 0; w.tanker.userData.hatch.rotation.z = 0;
+      w.fill = false; w.hose.visible = false; w.puddle.visible = false; w.drip.visible = false; w.puddle.scale.setScalar(.01);
       w.fenceMat.color.set(C.water); w.fenceMat.opacity = .35; glow(w.tanker, null); flash = false; nightGoal = 0; siteGoal = .35;
       Object.assign(st, { station: 0, tanker: 0, speed: 0 }); pulse(null);
     }
     const SCN = {
       trip: [
-        { d: 3.2, on: () => { follow = 'chase'; w.tanker.position.set(-44, 0, 0); pulse(['geofence']); }, u: drive(-44, 0, STATION_X, 0) },
-        { d: 2.4, on: () => { follow = null; flyTo(V(-3, 11, 17), V(-14, 3, 0), 1.2); st.speed = 0; pulse(['anpr', 'rfid', 'tag', 'driverid']); } },
-        { d: 5, on: () => { w.stream.visible = true; pulse(['meter', 'valve', 'seat', 'panel']); }, u: p => { st.station = Math.round(18000 * p); }, off: () => { w.stream.visible = false; } },
-        { d: 6.5, on: () => { w.barrier.rotation.x = -Math.PI / 2.2; follow = 'chase'; pulse(['gps', 'radar', 'outsens', 'gw4g']); }, u: drive(STATION_X, 0, SITE_X, 0) },
+        { d: 3.2, on: () => { follow = 'chase'; w.tanker.position.set(-48, 0, 0); pulse(['geofence']); }, u: drive(-48, 0, GATE_STOP, 0) },
+        { d: 4.2, on: () => { follow = null; flyTo(V(-28, 8, 16), V(-21, 2.5, 0), 1.2); st.speed = 0; pulse(['anpr', 'rfid', 'tag', 'driverid', 'barrier']); }, u: p => { if (p > .45) drive(GATE_STOP, 0, STATION_X, 0)((p - .45) / .55); } },
+        { d: 5, on: () => { w.fill = true; pulse(['meter', 'valve', 'vsens', 'seat', 'panel']); }, u: p => { st.station = Math.round(18000 * p); }, off: () => { w.fill = false; } },
+        { d: 6.5, on: () => { follow = 'chase'; pulse(['gps', 'radar', 'outsens', 'gw4g']); }, u: drive(STATION_X, 0, SITE_X, 0) },
         { d: 2.2, on: () => { follow = null; st.speed = 0; w.fenceMat.color.set(C.green); w.fenceMat.opacity = .7; flyTo(V(27, 10, 14), V(15, 2.6, -1.5), 1.2); pulse(['geofence', 'lock', 'receipt']); } },
         { d: 5, on: () => { w.hose.visible = true; siteGoal = 1; pulse(['dn80', 'outsens', 'geofence']); }, u: p => { st.tanker = Math.round(17990 * p); }, off: () => { w.hose.visible = false; } },
         { d: 3, on: () => { flyTo(V(14, 24, 32), V(3, 6, -2), 1.5); pulse(['platform', 'receipt']); } },
       ],
       theft: [
-        { d: 3.4, on: () => { st.station = 18000; follow = 'chase'; w.barrier.rotation.x = -Math.PI / 2.2; pulse(['gps']); }, u: drive(STATION_X, 0, 0, 0) },
+        { d: 3.4, on: () => { st.station = 18000; follow = 'chase'; pulse(['gps']); }, u: drive(STATION_X, 0, 0, 0) },
         { d: 3, on: () => { pulse(['gps', 'geofence']); }, u: p => { const prev = w.tanker.position.clone(); w.tanker.position.set(5 * ease(p), 0, 11 * ease(p)); w.tanker.rotation.y = -.6 * ease(p); roll(w, prev, w.tanker.position); st.speed = Math.round(Math.sin(p * Math.PI) * 30); } },
         { d: 2.4, on: () => { st.speed = 0; follow = null; flyTo(V(14, 9, 22), V(4.5, 2, 10), 1); flash = true; pulse(['outsens', 'dn80', 'gps']); hooks.alert('theft'); } },
         { d: 3.2, on: () => { pulse(['platform']); flyTo(V(16, 20, 30), V(3, 7, 3), 1.4); } },
